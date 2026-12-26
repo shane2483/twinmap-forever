@@ -87,7 +87,7 @@
     },
     "publish": {
       "provider": "github",
-      "owner": "catubba",
+      "owner": "shane2483",
       "repo": "twinmap-forever"
     }
   },

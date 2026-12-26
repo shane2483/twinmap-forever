@@ -12,6 +12,8 @@
 --     and changed("live") when the step or the target moves (an addon of the API calls guide:Changed() instead);
 --   missing() -> { field, ... } it did not find (nothing: all there): the app says so instead of showing a guide that is
 --     wrong; can(c) -> whether this version of the addon has command c;
+--   route() -> the way the addon itself draws to its target, or nil: { key, legs = { { kind, straight, pts = { { c, n, w } } } } },
+--     c the continent, n and w yards north and west. key: the same value while the way is the same;
 --   private() -> the command that shows the guide when the addon keeps it to itself (Guidelime without its debug): only
 --     its target is sent.
 --
@@ -27,6 +29,9 @@
 -- Section "guidelive", small, as it moves: { id, cur, st, ln, target }: cur the step on, st one letter a step in the
 --   order of steps (d done, s skipped, c current, n next, x not now), ln the lines of the current step and the next three
 --   as they stand ({ n, { d, have, need }, ... }), target where the addon's arrow points: { m, x, y, label, k, q }.
+-- Section "guideroute", when the way changes: { src, legs = { { k, c, s, p = { n, w, n, w, ... } } } }: k how it is travelled
+--   (walk, flight, boat, zeppelin, tram, lift), c the continent, p whole yards, s 1 for a walk the addon has no path for;
+--   {} once there is none (told from the first one on).
 -- Section "guides": the guides the addon offers, for the app's choice: { src, list = { { id, title, group, lo, hi } } }.
 local _, ns = ...
 
@@ -37,6 +42,7 @@ local LIVE_EVERY = 15   -- seconds: the step read again with no word from the ad
 local GUIDES_EVERY = 120
 
 local Try = ns.Try
+local Num = ns.Num
 local Read = ns.GuideRead
 
 -- The addons of the API first, in the order they came: one that gives its own guide means it for Twinmap. Then the readers.
@@ -228,6 +234,88 @@ local function BuildGuides()
   return listOut
 end
 
+-- The way the guide addon draws, with the points a straight line can do without left out.
+local ROUTE_POINTS = 300 -- points told at most, over all legs
+local OFF_BY = 2 -- yards the line told may be off the one drawn; twice as many each time there are too many points
+local DRAWN = { walk = true, flight = true, boat = true, zeppelin = true, tram = true, lift = true } -- the others are jumps
+
+-- The points of a run to keep: its ends, and each that lies further than off from the line between those kept.
+local function Thin(run, off)
+  local keep, todo = { [1] = true, [#run] = true }, { { 1, #run } }
+  while #todo > 0 do
+    local span = table.remove(todo)
+    local a, b = run[span[1]], run[span[2]]
+    local dn, dw = b[1] - a[1], b[2] - a[2]
+    local long, far, at = dn * dn + dw * dw, off * off, nil
+    for i = span[1] + 1, span[2] - 1 do
+      local p = run[i]
+      local t = long > 0 and math.max(0, math.min(1, ((p[1] - a[1]) * dn + (p[2] - a[2]) * dw) / long)) or 0
+      local d = (p[1] - a[1] - dn * t) ^ 2 + (p[2] - a[2] - dw * t) ^ 2
+      if d > far then far, at = d, i end
+    end
+    if at then
+      keep[at] = true
+      todo[#todo + 1], todo[#todo + 2] = { span[1], at }, { at, span[2] }
+    end
+  end
+  local out = {}
+  for i, p in ipairs(run) do if keep[i] then out[#out + 1] = p end end
+  return out
+end
+
+local function ReadRoute(route)
+  -- One run of points a leg and continent: a leg that crosses to another is cut there.
+  local runs = {}
+  for _, leg in ipairs(type(route.legs) == "table" and route.legs or {}) do
+    if DRAWN[leg.kind] and type(leg.pts) == "table" then
+      local run
+      for _, p in ipairs(leg.pts) do
+        local c, n, w = Num(p[1]), Num(p[2]), Num(p[3])
+        if c and n and w then
+          if not run or run.c ~= c then
+            run = { k = leg.kind, c = c, s = leg.straight and 1 or nil }
+            runs[#runs + 1] = run
+          end
+          run[#run + 1] = { n, w }
+        end
+      end
+    end
+  end
+  local off, legs, count = OFF_BY, nil, nil
+  repeat
+    legs, count = {}, 0
+    for _, run in ipairs(runs) do
+      if #run > 1 then
+        local flat = {}
+        for _, p in ipairs(Thin(run, off)) do
+          flat[#flat + 1], flat[#flat + 2] = math.floor(p[1] + 0.5), math.floor(p[2] + 0.5)
+          count = count + 1
+        end
+        legs[#legs + 1] = { k = run.k, c = run.c, s = run.s, p = flat }
+      end
+    end
+    off = off * 2
+  until count <= ROUTE_POINTS or off > 200
+  return legs
+end
+
+local routeOut, routeKey, routeOf
+local function BuildRoute()
+  local s = Source()
+  local route = s and not unread and s.route and Try(s.route)
+  if type(route) ~= "table" then
+    routeKey, routeOf = nil, nil
+    if routeOut then routeOut = {} end
+    return routeOut
+  end
+  if routeOf ~= s or route.key == nil or route.key ~= routeKey then
+    local ok, legs = pcall(ReadRoute, route)
+    routeOut = ok and #legs > 0 and { src = s.name, legs = legs } or routeOut and {}
+    routeKey, routeOf = route.key, s
+  end
+  return routeOut
+end
+
 -- spread: the whole guide is long to read and to write, so the two go in frames of their own (Strip.lua).
 guideSection.build, liveSection.build, listSection.build = BuildGuide, BuildLive, BuildGuides
 local function NoSource() return Source() == nil end -- nothing to begin a long build for
@@ -236,6 +324,7 @@ listSection.idle = NoSource
 ns.sections[#ns.sections + 1] = guideSection
 ns.sections[#ns.sections + 1] = liveSection
 ns.sections[#ns.sections + 1] = listSection
+ns.sections[#ns.sections + 1] = { name = "guideroute", period = 1, build = BuildRoute }
 
 -- A command from the app (its part "guidecmd"): { t = a number new each time, c = the command, g = the guide it was
 -- given on, n = the step as the window numbers it, to = the guide to open }. Given to the guide addon at the next

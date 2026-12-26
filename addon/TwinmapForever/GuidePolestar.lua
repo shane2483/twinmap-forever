@@ -158,6 +158,15 @@ ns.GuideSource({
     end
     return out
   end,
+  -- The way Polestar draws on the game's map (Nav.GetRouteGeometry, docs/ARCHITECTURE.md "Route lines" of 0.5.1). Not part
+  -- of its versioned API: without it, or in another shape, there is no way and the app finds its own. Polestar gives the
+  -- same table until its way changes, so the table is the key. Nil while Shortest Path Forever guides for it.
+  route = function()
+    local nav = P().Nav
+    local geometry = type(nav) == "table" and Try(nav.GetRouteGeometry)
+    if type(geometry) ~= "table" or type(geometry.legs) ~= "table" then return nil end
+    return { key = geometry, legs = geometry.legs }
+  end,
   guides = function()
     local out = {}
     for _, h in ipairs(Try(P().Guides and P().Guides.List) or {}) do

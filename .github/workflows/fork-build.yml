@@ -1,0 +1,49 @@
+name: Fork build
+
+# Builds this fork's Windows installer and addon from its own source, to download from the run's page (Artifacts).
+# Nothing is published. The version is the addon's, from its .toc.
+on:
+  workflow_dispatch:
+  push:
+    branches: [polestar-route]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: app
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            addon/package-lock.json
+      - name: Test the addon
+        working-directory: addon
+        run: npm ci && npm test
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - name: Build the installer
+        run: |
+          VERSION=$(sed -n 's/^## Version: *//p' ../addon/TwinmapForever/TwinmapForever.toc | tr -d '\r')
+          npx electron-vite build
+          npx electron-builder --win nsis --publish never -c.extraMetadata.version="$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: twinmap-installer
+          path: app/dist/Twinmap-Setup-*.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: twinmap-addon
+          path: addon/TwinmapForever
+          if-no-files-found: error
