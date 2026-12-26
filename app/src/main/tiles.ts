@@ -45,7 +45,7 @@ interface ConvertResult {
  */
 export function mapFolder(local: string, exe: string | null): string {
   const folder = exe && win32.dirname(exe)
-  if (!folder || folder.toLowerCase() === win32.join(local, 'Programs', 'Twinmap').toLowerCase()) return joinPath(local, 'Twinmap')
+  if (!folder || folder.toLowerCase() === win32.join(local, 'Programs', 'Twinmap Polestar').toLowerCase()) return joinPath(local, 'Twinmap Polestar')
   return `${folder}-map`
 }
 

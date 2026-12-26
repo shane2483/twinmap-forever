@@ -1,5 +1,6 @@
 {
-  "name": "twinmap",
+  "name": "twinmap-polestar",
+  "productName": "Twinmap Polestar",
   "version": "0.0.0",
   "description": "Live map of World of Warcraft: Forever for your second screen",
   "private": true,
@@ -24,8 +25,8 @@
     "dist:linux": "electron-vite build && electron-builder --linux AppImage --x64 --publish never"
   },
   "build": {
-    "appId": "app.twinmap",
-    "productName": "Twinmap",
+    "appId": "app.twinmap.polestar",
+    "productName": "Twinmap Polestar",
     "files": [
       "out/**"
     ],
@@ -74,7 +75,7 @@
       ]
     },
     "nsis": {
-      "artifactName": "Twinmap-Setup-${version}.${ext}",
+      "artifactName": "Twinmap-Polestar-Setup-${version}.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "installerLanguages": ["en_US", "fr_FR", "de_DE", "es_ES", "ru_RU", "ko_KR", "zh_CN"]

@@ -112,12 +112,12 @@ Var dressed
 !macroend
 
 ; The folder every Twinmap had before the player could choose one.
-!define USUAL_FOLDER "$LOCALAPPDATA\Programs\Twinmap"
+!define USUAL_FOLDER "$LOCALAPPDATA\Programs\Twinmap Polestar"
 
 ; Where the map of an app in FOLDER is, by the same rule as the app itself (mapFolder in src/main/tiles.ts).
 !macro MapOf FOLDER RESULT
   ${if} "${FOLDER}" == "${USUAL_FOLDER}"
-    StrCpy ${RESULT} "$LOCALAPPDATA\Twinmap"
+    StrCpy ${RESULT} "$LOCALAPPDATA\Twinmap Polestar"
   ${else}
     StrCpy ${RESULT} "${FOLDER}-map"
   ${endIf}
@@ -147,7 +147,7 @@ Var dressed
     !insertmacro MapOf "$PerUserInstallationFolder" $R9
     !insertmacro MoveMap "$R9" "$R8"
   ${endIf}
-  !insertmacro MoveMap "$LOCALAPPDATA\Twinmap" "$R8"
+  !insertmacro MoveMap "$LOCALAPPDATA\Twinmap Polestar" "$R8"
 !macroend
 
 ; What Chromium keeps in a profile only to start faster: built again at need, nothing of the player's in it.
@@ -165,7 +165,7 @@ Var dressed
 
 ; Taken away by the player (Settings > Apps, not an update, which uninstalls the old version too), Twinmap takes with it
 ; the map it built from the game (near a gigabyte, built again at the next install), the last update it downloaded and
-; the caches of Chromium. The settings, the characters and the prices in %APPDATA%\Twinmap go only if the player says so:
+; the caches of Chromium. The settings, the characters and the prices in %APPDATA%\Twinmap Polestar go only if the player says so:
 ; they are there for whoever installs it again (README, Uninstall).
 !macro customUnInstall
   ${ifNot} ${Silent}
@@ -176,12 +176,12 @@ Var dressed
     SetDetailsPrint none ; one line, not one for each of the tens of thousands of tiles, which flickered by for minutes
     !insertmacro MapOf "$INSTDIR" $R8
     !insertmacro RemoveMap "$R8"
-    RMDir /r "$LOCALAPPDATA\twinmap-updater"
-    !insertmacro RemoveCaches "$APPDATA\Twinmap"
-    !insertmacro RemoveCaches "$APPDATA\Twinmap\Partitions\web"
-    ${if} ${FileExists} "$APPDATA\Twinmap\*.*"
+    RMDir /r "$LOCALAPPDATA\twinmap-polestar-updater"
+    !insertmacro RemoveCaches "$APPDATA\Twinmap Polestar"
+    !insertmacro RemoveCaches "$APPDATA\Twinmap Polestar\Partitions\web"
+    ${if} ${FileExists} "$APPDATA\Twinmap Polestar\*.*"
       MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "$(removeSettings)" /SD IDNO IDNO +2
-      RMDir /r "$APPDATA\Twinmap"
+      RMDir /r "$APPDATA\Twinmap Polestar"
     ${endIf}
     SetDetailsPrint both
   ${endIf}
@@ -198,7 +198,7 @@ Var dressed
 
     ; An update, and an uninstall, empty the whole folder of the app: it must never be one with the player's own files in
     ; it. A folder is good when Twinmap is there already, or when it is named Twinmap and is new or empty; in any other
-    ; the app gets a Twinmap folder of its own. Not in %APPDATA%\Twinmap either, new as it may be: the settings go there.
+    ; the app gets a Twinmap folder of its own. Not in %APPDATA%\Twinmap Polestar either, new as it may be: the settings go there.
     Function ownFolder
       again:
       ${if} $INSTDIR == "$PerUserInstallationFolder"
@@ -211,14 +211,14 @@ Var dressed
         Goto again
       ${endIf}
       ${GetFileName} "$INSTDIR" $0
-      ${if} $0 == "Twinmap"
-      ${andIf} $INSTDIR != "$APPDATA\Twinmap"
+      ${if} $0 == "Twinmap Polestar"
+      ${andIf} $INSTDIR != "$APPDATA\Twinmap Polestar"
         ${DirState} "$INSTDIR" $0 ; 1: there are files in it
         ${if} $0 != 1
           Return
         ${endIf}
       ${endIf}
-      StrCpy $INSTDIR "$INSTDIR\Twinmap"
+      StrCpy $INSTDIR "$INSTDIR\Twinmap Polestar"
       Goto again
     FunctionEnd
 

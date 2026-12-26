@@ -40,7 +40,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: twinmap-installer
-          path: app/dist/Twinmap-Setup-*.exe
+          path: app/dist/Twinmap-Polestar-Setup-*.exe
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:

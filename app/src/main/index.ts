@@ -98,7 +98,7 @@ function findGameFolder(picked: string | undefined): string | null {
 // Makes the map tiles from the game's files, once per build of the game, and keeps the latest word on it.
 // The folder: TWINMAP_DATA when set (for trials), else as the place of the app says (mapFolder). Only the installer
 // leaves an uninstaller beside the app: one run from the sources or from a build folder keeps the map with the usual ones.
-const INSTALLED = process.platform === 'win32' && existsSync(join(dirname(process.execPath), 'Uninstall Twinmap.exe'))
+const INSTALLED = process.platform === 'win32' && existsSync(join(dirname(process.execPath), `Uninstall ${app.name}.exe`))
 type Picture = 'items' | 'pictures' | 'ground' | 'dungeon'
 function startTiles(gameFolder: string | null): { status: () => TilesStatus; item: (kind: Picture, id: number) => Promise<boolean>; settled: () => Promise<void>; stop: () => void } {
   let status: TilesStatus = { state: 'looking' }
@@ -369,7 +369,7 @@ function createWindow(): void {
 
   // No title bar of the system: the top row of the page is the title bar, and Windows draws its three buttons over it.
   const win = new BrowserWindow({
-    title: 'Twinmap',
+    title: app.name,
     ...place,
     minWidth: WINDOW.minWidth,
     minHeight: WINDOW.minHeight,
