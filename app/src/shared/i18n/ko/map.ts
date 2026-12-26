@@ -246,6 +246,13 @@ export default {
     raidIn: '공격대, {zone}',
     foundIn: '{what}, {zone}',
   },
+  weather: {
+    clear: '맑음',
+    strange: '이상한 날씨',
+    rain: { light: '약한 비', medium: '비', heavy: '강한 비' },
+    snow: { light: '약한 눈', medium: '눈', heavy: '강한 눈' },
+    sandstorm: { light: '약한 모래폭풍', medium: '모래폭풍', heavy: '강한 모래폭풍' },
+  },
   daylight: {
     ring: '빛의 시간',
     ringTip: '끌어서 해를 옮깁니다. 클릭하면 게임 시간으로 돌아갑니다.',

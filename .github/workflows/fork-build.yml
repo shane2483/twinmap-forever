@@ -5,7 +5,7 @@ name: Fork build
 on:
   workflow_dispatch:
   push:
-    branches: [polestar-route]
+    branches: [polestar-route, weather-badge]
 
 permissions:
   contents: read

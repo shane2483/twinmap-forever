@@ -241,6 +241,13 @@ export default {
     raidIn: 'Banda, {zone}',
     foundIn: '{what}, {zone}',
   },
+  weather: {
+    clear: 'Despejado',
+    strange: 'Tiempo extraño',
+    rain: { light: 'Lluvia ligera', medium: 'Lluvia', heavy: 'Lluvia intensa' },
+    snow: { light: 'Nevada ligera', medium: 'Nieve', heavy: 'Nevada intensa' },
+    sandstorm: { light: 'Tormenta de arena ligera', medium: 'Tormenta de arena', heavy: 'Tormenta de arena intensa' },
+  },
   daylight: {
     ring: 'Hora de la luz',
     ringTip: 'Arrastra para mover el sol. Haz clic para volver a la hora del juego.',

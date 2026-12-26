@@ -241,6 +241,13 @@ export default {
     raidIn: 'Schlachtzug, {zone}',
     foundIn: '{what}, {zone}',
   },
+  weather: {
+    clear: 'Klar',
+    strange: 'Seltsames Wetter',
+    rain: { light: 'Leichter Regen', medium: 'Regen', heavy: 'Starker Regen' },
+    snow: { light: 'Leichter Schneefall', medium: 'Schneefall', heavy: 'Starker Schneefall' },
+    sandstorm: { light: 'Leichter Sandsturm', medium: 'Sandsturm', heavy: 'Starker Sandsturm' },
+  },
   daylight: {
     ring: 'Uhrzeit des Lichts',
     ringTip: 'Ziehen, um die Sonne zu verschieben. Klicken, um zur Spielzeit zurückzukehren.',

@@ -351,6 +351,15 @@ export default {
     // {what}: what the player's QuestieDB says it is, as Innkeeper or Quest, level 12.
     foundIn: '{what}, {zone}',
   },
+  // The weather where the character is, after the zone's name and the coordinates: short, beside a small picture of it.
+  weather: {
+    clear: 'Clear',
+    // A weather of the game that is none of the others.
+    strange: 'Strange weather',
+    rain: { light: 'Light rain', medium: 'Rain', heavy: 'Heavy rain' },
+    snow: { light: 'Light snow', medium: 'Snow', heavy: 'Heavy snow' },
+    sandstorm: { light: 'Light sandstorm', medium: 'Sandstorm', heavy: 'Heavy sandstorm' },
+  },
   // The ring of the hour under the zone's name in the 3D view (Map.svelte): the hour inside it, the sun on it.
   daylight: {
     // The ring, read aloud only.

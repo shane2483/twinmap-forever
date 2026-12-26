@@ -241,6 +241,13 @@ export default {
     raidIn: 'Raid, {zone}',
     foundIn: '{what}, {zone}',
   },
+  weather: {
+    clear: 'Dégagé',
+    strange: 'Temps étrange',
+    rain: { light: 'Pluie légère', medium: 'Pluie', heavy: 'Forte pluie' },
+    snow: { light: 'Neige légère', medium: 'Neige', heavy: 'Forte neige' },
+    sandstorm: { light: 'Légère tempête de sable', medium: 'Tempête de sable', heavy: 'Forte tempête de sable' },
+  },
   daylight: {
     ring: 'Heure de la lumière',
     ringTip: "Faites glisser pour déplacer le soleil. Cliquez pour revenir à l'heure du jeu.",

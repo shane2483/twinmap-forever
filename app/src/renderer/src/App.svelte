@@ -22,6 +22,8 @@
   import GuidePanel from './Guide.svelte'
   import { guideFrom, guideMarks, waypointFrom } from '../../shared/guide'
   import { guideRouteFrom } from '../../shared/guide-route'
+  import { weatherFrom } from '../../shared/weather'
+  import WeatherBadge from './WeatherBadge.svelte'
   import Search from './Search.svelte'
   import type { SetupStatus } from '../../shared/setup'
   import Feedback from './Feedback.svelte'
@@ -241,6 +243,10 @@
     if (left.stops.length) setRoute(left)
     else clear()
   }
+  // The weather where the character is, and whether it is night there, for its picture.
+  const weather = $derived(live ? weatherFrom(link?.state.sections.weather) : null)
+  const minute = $derived(live ? minutesFrom(link?.state.sections.time) : null)
+  const night = $derived(minute !== null && (minute < 330 || minute >= 1260))
   // The journey Shortest Path guides in the game.
   const journey = $derived(live ? journeyFrom(link?.state.sections.journey) : null)
   // The guide the player follows in another addon (M14), whole, with the step it is on; and its places for the map.
@@ -660,6 +666,7 @@
         <b>{pos.zone ?? t('app.map.unknownZone')}</b>
         {pos.sub ?? ''}
         {pos.x !== undefined && pos.y !== undefined ? `${pos.x.toFixed(1)}, ${pos.y.toFixed(1)}` : ''}
+        {#if weather && !pos.inst}<WeatherBadge {weather} {night} />{/if}
       </div>
     {/if}
     {#if setup?.gameFolder && !setup.addon}

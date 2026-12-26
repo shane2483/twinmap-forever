@@ -242,6 +242,13 @@ export default {
     raidIn: '团队副本，{zone}',
     foundIn: '{what}，{zone}',
   },
+  weather: {
+    clear: '晴',
+    strange: '奇异天气',
+    rain: { light: '小雨', medium: '雨', heavy: '大雨' },
+    snow: { light: '小雪', medium: '雪', heavy: '大雪' },
+    sandstorm: { light: '小沙尘暴', medium: '沙尘暴', heavy: '大沙尘暴' },
+  },
   daylight: {
     ring: '光照时间',
     ringTip: '拖动以移动太阳。点击回到游戏时间。',

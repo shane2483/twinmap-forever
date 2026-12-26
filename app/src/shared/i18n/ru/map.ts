@@ -243,6 +243,13 @@ export default {
     raidIn: 'Рейд, {zone}',
     foundIn: '{what}, {zone}',
   },
+  weather: {
+    clear: 'Ясно',
+    strange: 'Странная погода',
+    rain: { light: 'Небольшой дождь', medium: 'Дождь', heavy: 'Сильный дождь' },
+    snow: { light: 'Небольшой снег', medium: 'Снег', heavy: 'Сильный снег' },
+    sandstorm: { light: 'Слабая песчаная буря', medium: 'Песчаная буря', heavy: 'Сильная песчаная буря' },
+  },
   daylight: {
     ring: 'Время освещения',
     ringTip: 'Перетащите, чтобы сдвинуть солнце. Щёлкните, чтобы вернуться к игровому времени.',
