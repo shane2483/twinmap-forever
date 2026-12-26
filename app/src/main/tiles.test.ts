@@ -225,8 +225,8 @@ test('a piece another writer put there meanwhile, and holds open, does not stop 
 })
 
 test('the map stays where it was for an app in the usual folder, and goes beside an app put elsewhere', () => {
-  const local = 'C:\\Users\\me\\AppData\\Local', usual = join(local, 'Twinmap')
+  const local = 'C:\\Users\\me\\AppData\\Local', usual = join(local, 'Twinmap Polestar')
   expect(mapFolder(local, null)).toBe(usual)
-  expect(mapFolder(local, `${local}\\Programs\\twinmap\\Twinmap.exe`)).toBe(usual)
+  expect(mapFolder(local, `${local}\\Programs\\twinmap polestar\\Twinmap Polestar.exe`)).toBe(usual)
   expect(mapFolder(local, 'D:\\Games\\Twinmap\\Twinmap.exe')).toBe('D:\\Games\\Twinmap-map')
 })

@@ -57,6 +57,7 @@
   import PointLabel from './PointLabel.svelte'
   import { ARRIVE, noRoute, routeLegs, stopAt, type Route, type Stop } from '../../shared/route'
   import type { GuideMark, GuidePlace, GuideTarget } from '../../shared/guide'
+  import type { GuideLeg } from '../../shared/guide-route'
   import { legsOn, type Journey, type WayLeg } from '../../shared/journey'
   import { journeyOf, type PlanAsk, type PlanLeg } from '../../shared/plan'
   import { ahead as restOf } from '../../shared/walk'
@@ -76,7 +77,7 @@
   // insideReady: the rooms of the buildings are converted, and their list can be asked for.
   // parchment: the continents (by their folder) whose game map is made (main/parchment.ts), with the colour of its sea.
   // explored: the pieces of each zone's map the character shown has explored (shared/sheet.ts), none to show all explored.
-  let { explored, flights, bind, stone, fast = false, shortestPath = false, planned = $bindable(null), pos, group = [], at: readAt, insideReady, quests = [], fixed = [], side, live = false, inbox = null, removed = [], set = [], gameFollows = null, journey = null, route = noRoute(), guidePlaces = [], guideTarget = null, marked = [], onroute, onunroute, onnpc, onsettings, kills, battleground, death = null, parchment, gameTime = null, gameTimeAt, skills, who = '', cls, xpLevel, level, back = $bindable(null), looking = $bindable(null), noted = false, ext = null, onmarks }: { explored?: Record<string, string[]>; flights?: number[]; bind?: string; stone?: number; fast?: boolean; shortestPath?: boolean; planned?: Journey | null; noted?: boolean; parchment?: Record<string, number[]>; gameTime?: number | null; gameTimeAt?: number; kills?: unknown; battleground?: unknown; skills?: unknown; who?: string; cls?: string; xpLevel?: number | null; level?: number; death?: Death | null; back?: (DeathPlace & { name: string; door: boolean }) | null; looking?: { zone: string; where: string } | null; journey?: Journey | null; guidePlaces?: GuideMark[]; guideTarget?: (GuideTarget & { source: string }) | null; pos: Position | undefined; at: number | undefined; insideReady: boolean; quests?: QuestPin[]; fixed?: FixedPin[]; side?: string; live?: boolean; inbox?: Inbox | null; removed?: string[]; set?: GameMark[]; gameFollows?: Pin | null; route?: Route; marked?: number[]; onroute?: (stop: Stop) => void; onunroute?: (index: number) => void; onnpc?: (pin: FixedPin | null) => void; onsettings?: (category: string) => void; group?: Companion[]; ext?: ExtTold | null; onmarks?: (ids: string[], maps: number[]) => void } = $props()
+  let { explored, flights, bind, stone, fast = false, shortestPath = false, planned = $bindable(null), pos, group = [], at: readAt, insideReady, quests = [], fixed = [], side, live = false, inbox = null, removed = [], set = [], gameFollows = null, journey = null, route = noRoute(), guidePlaces = [], guideRoute = [], guideTarget = null, marked = [], onroute, onunroute, onnpc, onsettings, kills, battleground, death = null, parchment, gameTime = null, gameTimeAt, skills, who = '', cls, xpLevel, level, back = $bindable(null), looking = $bindable(null), noted = false, ext = null, onmarks }: { explored?: Record<string, string[]>; flights?: number[]; bind?: string; stone?: number; fast?: boolean; shortestPath?: boolean; planned?: Journey | null; noted?: boolean; parchment?: Record<string, number[]>; gameTime?: number | null; gameTimeAt?: number; kills?: unknown; battleground?: unknown; skills?: unknown; who?: string; cls?: string; xpLevel?: number | null; level?: number; death?: Death | null; back?: (DeathPlace & { name: string; door: boolean }) | null; looking?: { zone: string; where: string } | null; journey?: Journey | null; guidePlaces?: GuideMark[]; guideRoute?: GuideLeg[]; guideTarget?: (GuideTarget & { source: string }) | null; pos: Position | undefined; at: number | undefined; insideReady: boolean; quests?: QuestPin[]; fixed?: FixedPin[]; side?: string; live?: boolean; inbox?: Inbox | null; removed?: string[]; set?: GameMark[]; gameFollows?: Pin | null; route?: Route; marked?: number[]; onroute?: (stop: Stop) => void; onunroute?: (index: number) => void; onnpc?: (pin: FixedPin | null) => void; onsettings?: (category: string) => void; group?: Companion[]; ext?: ExtTold | null; onmarks?: (ids: string[], maps: number[]) => void } = $props()
 
   const TOP_ZOOM = 7 // the detail of the game itself: the picture of a block is four tiles
   const PARCHMENT_ZOOM = 5 // the detail of the game's map (main/parchment.ts): about 4 yards a pixel
@@ -2658,22 +2659,83 @@
   // place, each on a blue disc with its number, the current one bigger and ringed in ivory; a blue line from the character
   // to the current step, dotted and lighter on through the next ones. With no step placed, where the addon's arrow points:
   // a disc with no number, and the line to it. The areas of the objectives are the Quests layer's.
+  // The blue line follows the way the guide addon draws in the game, when it tells it (guideRoute); where it does not, the
+  // way on foot found here, and a straight line only where there is none.
+  const guidePlaced = (p: GuidePlace): Point | null => {
+    const zone = maps.find((m) => m.id === p.m)
+    return zone?.rect && zone.continent === continent ? unitsOfPlace(zone.rect, p.x, p.y) : null
+  }
+  const guideSteps = $derived(guidePlaces.flatMap((s) => ((on) => (on ? [{ ...s, on }] : []))(guidePlaced(s.at))))
+  const guideAim = $derived(guideSteps.length || !guideTarget ? null : guidePlaced(guideTarget))
+  const guideFirst = $derived(guideSteps.find((s) => s.current)?.on ?? guideAim)
+  // Shortest Path's own line, or that of the journey planned here, already leads to the step: not a second one beside it.
+  const guideLed = $derived(!!journeyGoal && !!guideFirst && journeyGoal.continent === continent && Math.hypot(journeyGoal.at.x - guideFirst.x, journeyGoal.at.y - guideFirst.y) * YARDS_PER_UNIT < 30)
+  // Where the character has to be led by a way found here: the end of the walk under way, when the addon tells no path for it.
+  const guideEnd = $derived(guideLed ? null : guideRoute[0] ? (guideRoute[0].straight && guideRoute[0].continent === continent ? guideRoute[0].points.at(-1)! : null) : guideFirst)
+  let guideWalk = $state.raw<{ key: string; points: Point[] } | null>(null)
+  let guideAsking = false, guideAskedAt = 0
+  $effect(() => {
+    const end = guideEnd
+    if (!end || !me || me.continent !== continent) return void (guideWalk = null)
+    const key = `${continent} ${end.x} ${end.y}`, from = me.units
+    if (guideWalk?.key === key && restOf(guideWalk.points, from).off <= OFF_THE_WAY) return
+    if (guideAsking || Date.now() - guideAskedAt < ASK_EVERY) return
+    guideAsking = true
+    guideAskedAt = Date.now()
+    void window.twinmap.walk({ continent, from: { ...from }, to: { ...end }, fromZ: floorAt ?? undefined, side: side as 'A' | 'H' }).then((path) => {
+      guideAsking = false
+      guideWalk = { key, points: path?.points ?? [from, end] }
+    })
+  })
+  // The walks further on: between the steps ahead, and those the addon has no path for. Asked one at a time, by their ends.
+  const guideLater = $derived([
+    ...guideRoute.slice(1).filter((leg) => leg.straight).map((leg) => ({ continent: leg.continent, from: leg.points[0]!, to: leg.points.at(-1)! })),
+    ...guideSteps.slice(1).map((s, i) => ({ continent, from: guideSteps[i]!.on, to: s.on })),
+  ])
+  let guideWalks = $state.raw<Record<string, Point[] | null>>({})
+  let guideLaterAsking = false
+  $effect(() => {
+    void maps
+    guideWalks = {}
+  })
+  const guideKey = (c: Continent, a: Point, b: Point): string => `${side} ${c} ${a.x} ${a.y} ${b.x} ${b.y}`
+  $effect(() => {
+    const kept = guideWalks, walk = guideLater.find((w) => kept[guideKey(w.continent, w.from, w.to)] === undefined)
+    if (!walk || guideLaterAsking) return
+    guideLaterAsking = true
+    const key = guideKey(walk.continent, walk.from, walk.to)
+    void window.twinmap.walk({ continent: walk.continent, from: { ...walk.from }, to: { ...walk.to }, side: side as 'A' | 'H' }).then((path) => {
+      guideLaterAsking = false
+      // Only the walks still ahead are kept: a level's worth of steps goes by.
+      const now = new Set(guideLater.map((w) => guideKey(w.continent, w.from, w.to)))
+      guideWalks = { ...Object.fromEntries(Object.entries(guideWalks).filter(([k]) => now.has(k))), [key]: path?.points ?? null }
+    })
+  })
   const guideLayer = L.layerGroup()
   $effect(() => {
     guideLayer.clearLayers()
-    const placed = (p: GuidePlace): L.LatLng | null => {
-      const zone = maps.find((m) => m.id === p.m)
-      return zone?.rect && zone.continent === continent ? at(unitsOfPlace(zone.rect, p.x, p.y)) : null
+    const steps = guideSteps.map((s) => ({ ...s, ll: at(s.on) }))
+    const target = guideAim && at(guideAim)
+    const here = me && me.continent === continent ? me.units : null
+    const line = (points: Point[], colour: string, dotted: boolean, air = false): void => {
+      if (points.length < 2) return
+      for (const [color, weight] of [[COLOURS.edge, 7], [colour, 4]] as const) L.polyline(points.map(at), { color, weight, interactive: false, lineCap: 'round', lineJoin: 'round', ...(dotted && { dashArray: '0.1 10' }), ...(air && ARC) }).addTo(guideLayer)
     }
-    const steps = guidePlaces.flatMap((s) => ((ll) => (ll ? [{ ...s, ll }] : []))(placed(s.at)))
-    const target = steps.length || !guideTarget ? null : placed(guideTarget)
-    const first = steps.find((s) => s.current)?.ll ?? target
-    const here = me && me.continent === continent ? at(me.units) : null
-    const line = (points: L.LatLng[], colour: string, dotted: boolean): void => {
-      for (const [color, weight] of [[COLOURS.edge, 7], [colour, 4]] as const) L.polyline(points, { color, weight, interactive: false, lineCap: 'round', ...(dotted && { dashArray: '0.1 10' }) }).addTo(guideLayer)
+    for (let i = 1; i < steps.length; i++) {
+      const a = steps[i - 1]!.on, b = steps[i]!.on
+      line(guideWalks[guideKey(continent, a, b)] ?? [a, b], COLOURS.guideAhead, true)
     }
-    if (here && first) line([here, first], COLOURS.guide, false)
-    if (steps.length > 1) line(steps.map((s) => s.ll), COLOURS.guideAhead, true)
+    if (!guideLed) {
+      // A way found here, until the first one is back: nothing, rather than a line through the hills.
+      if (here && guideWalk && guideEnd) line(restOf(guideWalk.points, here).rest, COLOURS.guide, false)
+      guideRoute.forEach((leg, i) => {
+        if (leg.continent !== continent) return
+        if (leg.mode !== 'walk') return line(leg.points, COLOURS.legs[leg.mode] ?? COLOURS.guide, true, leg.mode === 'flight' || leg.mode === 'zeppelin')
+        if (i === 0) return leg.straight ? undefined : line(here ? restOf(leg.points, here).rest : leg.points, COLOURS.guide, false)
+        const found = leg.straight ? guideWalks[guideKey(leg.continent, leg.points[0]!, leg.points.at(-1)!)] : null
+        line(found ?? leg.points, COLOURS.guide, false)
+      })
+    }
     for (const s of [...steps].reverse()) {
       const size = s.current ? 26 : 21
       L.marker(s.ll, { keyboard: false, zIndexOffset: s.current ? 660 : 650, icon: L.divIcon({ className: `guide-step${s.current ? ' now' : ''}`, iconSize: [size, size], html: `<b>${s.n}</b>` }) })

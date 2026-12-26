@@ -141,3 +141,53 @@ test('the codes of the game are taken out of a text', () => {
   const addon = enterWorld();
   assert.equal(addon.lua('local ns = ...; return ns.GuideText("|cff00ff00Kill|r |T136:0|t[Kobold]  |Hitem:1|hLaborer|h ")'), 'Kill Kobold Laborer');
 });
+
+// Polestar's own line on the map (Nav.GetRouteGeometry of 0.5.1): the same table until the way changes.
+const ROUTE = `
+  GEOMETRY = { legs = {
+    { kind = "walk", current = true, pts = { { 0, -9000, 100 }, { 0, -9050.4, 100.2 }, { 0, -9100, 100 }, { 0, -9100, 200.6 } } },
+    { kind = "flight", pts = { { 0, -9100, 200 }, { 0, -8000, 300 } } },
+    { kind = "boat", pts = { { 0, -8000, 300 }, { 1, -3000, 50 }, { 1, -3100, 60 } } },
+    { kind = "hearth", pts = { { 1, -3100, 60 }, { 1, 0, 0 } } },
+    { kind = "walk", straight = true, pts = { { 1, 0, 0 }, { 1, 10, 10 } } },
+  } }
+  Polestar.Nav.GetRouteGeometry = function() return GEOMETRY end
+`;
+
+test("the way Polestar draws goes out by leg and continent, without the points on a straight line", () => {
+  const addon = enterWorld(POLESTAR + ROUTE);
+  addon.run(12);
+  assert.deepEqual(section(addon, 'guideroute'), {
+    src: 'Polestar',
+    legs: [
+      { k: 'walk', c: 0, p: [-9000, 100, -9100, 100, -9100, 201] },
+      { k: 'flight', c: 0, p: [-9100, 200, -8000, 300] },
+      { k: 'boat', c: 1, p: [-3000, 50, -3100, 60] },
+      { k: 'walk', c: 1, s: 1, p: [0, 0, 10, 10] },
+    ],
+  });
+  addon.lua('GEOMETRY = nil');
+  addon.run(4);
+  assert.deepEqual(section(addon, 'guideroute'), [], 'the way is over: the app hears it');
+});
+
+test('a long winding way is told in 300 points at most', () => {
+  const addon = enterWorld(POLESTAR + `
+    local pts = {}
+    for i = 1, 3000 do pts[i] = { 0, i * 3, math.sin(i / 3) * 12 } end
+    local g = { legs = { { kind = "walk", pts = pts } } }
+    Polestar.Nav.GetRouteGeometry = function() return g end`);
+  addon.run(15);
+  const [leg] = section(addon, 'guideroute').legs;
+  assert.ok(leg.p.length >= 4 && leg.p.length <= 600, String(leg.p.length));
+  assert.deepEqual(leg.p.slice(0, 1).concat(leg.p.slice(-2, -1)), [3, 9000]);
+});
+
+test('a Polestar without its line, or with one that fails: no way is told, and the guide goes on', () => {
+  for (const nav of ['', 'Polestar.Nav.GetRouteGeometry = function() error("moved") end', 'Polestar.Nav.GetRouteGeometry = function() return { legs = { { kind = "walk", pts = { 1, 2 } } } } end']) {
+    const addon = enterWorld(POLESTAR + nav);
+    addon.run(12);
+    assert.equal(section(addon, 'guideroute'), undefined, nav);
+    assert.equal(section(addon, 'guidelive').cur, 2, nav);
+  }
+});

@@ -90,7 +90,7 @@ export function updateFirst(open: () => void, say: (line: string) => void, allow
         say(`found ${found.updateInfo.version}`)
         let told: Updating = { version: found.updateInfo.version, percent: 0 }
         const small = (win = new BrowserWindow({
-          title: 'Twinmap',
+          title: app.name,
           width: 360,
           height: 400,
           resizable: false,
