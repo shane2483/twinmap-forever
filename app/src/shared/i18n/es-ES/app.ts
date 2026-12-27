@@ -1,6 +1,8 @@
 // El español de España de app: the notes on every key are in en/app.ts.
 export default {
   top: {
+    secondMap: 'Segundo mapa',
+    secondMapHint: 'Abre otro mapa en su propia ventana, independiente: el mundo en uno, una mazmorra en el otro',
     sections: 'Secciones',
     now: 'Ahora',
     map: 'Mapa',

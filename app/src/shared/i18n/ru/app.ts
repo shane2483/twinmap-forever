@@ -1,6 +1,8 @@
 // Русский Twinmap: the notes on every key are in en/app.ts.
 export default {
   top: {
+    secondMap: 'Вторая карта',
+    secondMapHint: 'Открывает ещё одну карту в отдельном окне: в одном мир, в другом подземелье',
     sections: 'Разделы',
     now: 'Сейчас',
     map: 'Карта',

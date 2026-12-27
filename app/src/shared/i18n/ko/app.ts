@@ -1,6 +1,8 @@
 // 한국어 Twinmap: the notes on every key are in en/app.ts.
 export default {
   top: {
+    secondMap: '두 번째 지도',
+    secondMapHint: '따로 움직이는 지도를 새 창으로 엽니다. 한쪽에는 세계, 다른 쪽에는 던전',
     sections: '섹션',
     now: '현재',
     map: '지도',

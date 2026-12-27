@@ -29,9 +29,10 @@
 -- Section "guidelive", small, as it moves: { id, cur, st, ln, target }: cur the step on, st one letter a step in the
 --   order of steps (d done, s skipped, c current, n next, x not now), ln the lines of the current step and the next three
 --   as they stand ({ n, { d, have, need }, ... }), target where the addon's arrow points: { m, x, y, label, k, q }.
--- Section "guideroute", when the way changes: { src, legs = { { k, c, s, p = { n, w, n, w, ... } } } }: k how it is travelled
+-- Section "guideroute", when the way changes: { src, style, by, legs = { { k, c, s, p = { n, w, n, w, ... } } } }: k how it is travelled
 --   (walk, flight, boat, zeppelin, tram, lift), c the continent, p whole yards, s 1 for a walk the addon has no path for;
---   {} once there is none (told from the first one on).
+--   style how the addon prefers to walk ("fastest", "balanced", "roads"), by the addon it leaves the way to; no legs while
+--   it draws none.
 -- Section "guides": the guides the addon offers, for the app's choice: { src, list = { { id, title, group, lo, hi } } }.
 local _, ns = ...
 
@@ -237,7 +238,7 @@ end
 -- The way the guide addon draws, with the points a straight line can do without left out.
 local ROUTE_POINTS = 300 -- points told at most, over all legs
 local OFF_BY = 2 -- yards the line told may be off the one drawn; twice as many each time there are too many points
-local DRAWN = { walk = true, flight = true, boat = true, zeppelin = true, tram = true, lift = true } -- the others are jumps
+local DRAWN = { walk = true, flight = true, boat = true, zeppelin = true, tram = true, lift = true, airship = true } -- the others are jumps
 
 -- The points of a run to keep: its ends, and each that lies further than off from the line between those kept.
 local function Thin(run, off)
@@ -273,7 +274,7 @@ local function ReadRoute(route)
         local c, n, w = Num(p[1]), Num(p[2]), Num(p[3])
         if c and n and w then
           if not run or run.c ~= c then
-            run = { k = leg.kind, c = c, s = leg.straight and 1 or nil }
+            run = { k = leg.kind == "airship" and "zeppelin" or leg.kind, c = c, s = leg.straight and 1 or nil }
             runs[#runs + 1] = run
           end
           run[#run + 1] = { n, w }
@@ -308,9 +309,16 @@ local function BuildRoute()
     if routeOut then routeOut = {} end
     return routeOut
   end
-  if routeOf ~= s or route.key == nil or route.key ~= routeKey then
+  if type(route.legs) ~= "table" then -- it leaves the way to another addon (by), or has none now
+    routeKey, routeOf = nil, nil
+    if not (routeOut and routeOut.src == s.name and not routeOut.legs and routeOut.by == route.by and routeOut.style == route.style) then
+      routeOut = { src = s.name, by = route.by, style = route.style }
+    end
+    return routeOut
+  end
+  if routeOf ~= s or route.key == nil or route.key ~= routeKey or (routeOut and routeOut.style ~= route.style) then
     local ok, legs = pcall(ReadRoute, route)
-    routeOut = ok and #legs > 0 and { src = s.name, legs = legs } or routeOut and {}
+    routeOut = { src = s.name, style = route.style, legs = ok and #legs > 0 and legs or nil }
     routeKey, routeOf = route.key, s
   end
   return routeOut

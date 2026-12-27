@@ -243,6 +243,12 @@ export default {
     raidIn: 'Рейд, {zone}',
     foundIn: '{what}, {zone}',
   },
+  guideWay: {
+    by: 'Маршрут: {who}',
+    fastest: 'Самый быстрый',
+    balanced: 'Сбалансированный',
+    roads: 'По дорогам',
+  },
   weather: {
     clear: 'Ясно',
     strange: 'Странная погода',

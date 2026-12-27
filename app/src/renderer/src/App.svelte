@@ -21,7 +21,8 @@
   import Stops from './Stops.svelte'
   import GuidePanel from './Guide.svelte'
   import { guideFrom, guideMarks, waypointFrom } from '../../shared/guide'
-  import { guideRouteFrom } from '../../shared/guide-route'
+  import { guideRouteFrom, guideWayFrom } from '../../shared/guide-route'
+  import { flightFrom } from '../../shared/flight'
   import { weatherFrom } from '../../shared/weather'
   import WeatherBadge from './WeatherBadge.svelte'
   import Search from './Search.svelte'
@@ -243,6 +244,14 @@
     if (left.stops.length) setRoute(left)
     else clear()
   }
+  // Whose way the blue line is, said under the place: the lines of two addons that differ are told apart.
+  const guideWay = $derived(live ? guideWayFrom(link?.state.sections.guideroute) : null)
+  const guideWaySaid = $derived.by(() => {
+    if (!guideWay || !(guidePlaces.length || guideTarget || guideRoute.length)) return ''
+    if (!guideWay.drawn) return t('map.guideWay.by', { who: guideWay.by ?? 'Twinmap' })
+    return t('map.guideWay.by', { who: guideWay.source }) + (guideWay.style ? ` (${t(`map.guideWay.${guideWay.style}`)})` : '')
+  })
+  const flight = $derived(live ? flightFrom(link?.state.sections.flight) : null)
   // The weather where the character is, and whether it is night there, for its picture.
   const weather = $derived(live ? weatherFrom(link?.state.sections.weather) : null)
   const minute = $derived(live ? minutesFrom(link?.state.sections.time) : null)
@@ -553,6 +562,9 @@
     <!-- The bug and the cog say what the words may not, to those who do not know them; in a narrow window they stand alone. The sections have theirs too: the pin of where you are, the bag. -->
     <button class="entry feedback" title={t('app.top.feedbackHint')} aria-label={t('app.top.feedback')} onclick={() => (onFeedback = true)}><Glyph name="bug" size={18} /><span class="word">{t('app.top.feedback')}</span></button>
   {/if}
+  {#if inApp && onSetup === false && mapReady}
+    <button class="entry" title={t('app.top.secondMapHint')} aria-label={t('app.top.secondMap')} onclick={() => void window.twinmap.secondMap()}><Glyph name="windows" size={18} /><span class="word">{t('app.top.secondMap')}</span></button>
+  {/if}
   {#if onSetup === false}
     <button class="entry" title={t('app.top.settings')} aria-label={t('app.top.settings')} aria-haspopup="dialog" aria-expanded={onSettings} onclick={() => (onSettings = true)}><Glyph name="gear" size={18} /><span class="word">{t('app.top.settings')}</span></button>
   {/if}
@@ -641,7 +653,7 @@
 <div class="stash" inert bind:this={stashBox}>
   <div class="mapbox" style:--readout="{readoutWidth}px" use:section={'map'}>
     {#if mapReady}
-      <Stops id="map"><Map explored={exploredOf(shown ? sheets[shown.key]?.pieces : undefined)} flights={travelling.flights} bind={travelling.bind} stone={travelling.stone} fast={travelling.fast} {shortestPath} bind:planned {pos} {group} {death} noted={!!(setup?.gameFolder && !setup.addon) || (paused && mapReady) || (!!status?.line && mapReady)} level={char?.level} parchment={tiles?.state === 'ready' ? tiles.parchment : undefined} gameTime={live ? minutesFrom(link?.state.sections.time) : null} gameTimeAt={link?.state.updatedAt.time} skills={char?.name ? sheets[char.name]?.pieces.skills : undefined} who={char?.name} cls={characters.find((c) => c.key === char?.name)?.class} xpLevel={char ? (xp ? char.level : null) : undefined} bind:back kills={live ? link?.state.sections.kills : undefined} battleground={live ? link?.state.sections.bg : undefined} bind:looking at={link?.state.updatedAt.pos} bind:this={mapView} {insideReady} {quests} {fixed} side={char?.side} {live} {inbox} removed={live ? goneFrom(link?.state.sections.marks) : []} set={live ? setFrom(link?.state.sections.marks) : []} gameFollows={live ? followFrom(link?.state.sections.follow) : null} {journey} {route} {guidePlaces} {guideRoute} {guideTarget} marked={shopVendors} {ext} onmarks={(ids, maps) => (marksWanted = { ids, maps })} onroute={(stop) => setRoute(addStop(route, stop))} onunroute={unstop} onnpc={(pin) => (npc = pin)} onsettings={(category) => (sessionStorage.setItem('settings', category), (onSettings = true))} /></Stops>
+      <Stops id="map"><Map explored={exploredOf(shown ? sheets[shown.key]?.pieces : undefined)} flights={travelling.flights} bind={travelling.bind} stone={travelling.stone} fast={travelling.fast} {shortestPath} bind:planned {pos} {group} {death} noted={!!(setup?.gameFolder && !setup.addon) || (paused && mapReady) || (!!status?.line && mapReady)} level={char?.level} parchment={tiles?.state === 'ready' ? tiles.parchment : undefined} gameTime={live ? minutesFrom(link?.state.sections.time) : null} gameTimeAt={link?.state.updatedAt.time} skills={char?.name ? sheets[char.name]?.pieces.skills : undefined} who={char?.name} cls={characters.find((c) => c.key === char?.name)?.class} xpLevel={char ? (xp ? char.level : null) : undefined} bind:back kills={live ? link?.state.sections.kills : undefined} battleground={live ? link?.state.sections.bg : undefined} bind:looking at={link?.state.updatedAt.pos} bind:this={mapView} {insideReady} {quests} {fixed} side={char?.side} {live} {inbox} removed={live ? goneFrom(link?.state.sections.marks) : []} set={live ? setFrom(link?.state.sections.marks) : []} gameFollows={live ? followFrom(link?.state.sections.follow) : null} {journey} {route} {guidePlaces} {guideRoute} {flight} {guideTarget} marked={shopVendors} {ext} onmarks={(ids, maps) => (marksWanted = { ids, maps })} onroute={(stop) => setRoute(addStop(route, stop))} onunroute={unstop} onnpc={(pin) => (npc = pin)} onsettings={(category) => (sessionStorage.setItem('settings', category), (onSettings = true))} /></Stops>
     {:else if tiles}
       <div class="making" class:failed={tiles.state === 'failed' || tiles.state === 'no-game'}>
         <p>{tilesLine(tiles)}</p>
@@ -667,6 +679,7 @@
         {pos.sub ?? ''}
         {pos.x !== undefined && pos.y !== undefined ? `${pos.x.toFixed(1)}, ${pos.y.toFixed(1)}` : ''}
         {#if weather && !pos.inst}<WeatherBadge {weather} {night} />{/if}
+        {#if guideWaySaid && !flight && !pos.inst}<small>{guideWaySaid}</small>{/if}
       </div>
     {/if}
     {#if setup?.gameFolder && !setup.addon}
@@ -1343,6 +1356,10 @@
     text-shadow:
       0 1px 2px var(--ink),
       0 4px 12px var(--shade-cc);
+  }
+  .readout small {
+    display: block;
+    margin-top: 2px;
   }
   .readout b {
     display: block;

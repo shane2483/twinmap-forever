@@ -1,6 +1,8 @@
 // Das Deutsch von app: the notes on every key are in en/app.ts.
 export default {
   top: {
+    secondMap: 'Zweite Karte',
+    secondMapHint: 'Öffnet eine weitere Karte in einem eigenen Fenster, unabhängig bewegt: die Welt in einer, ein Dungeon in der anderen',
     sections: 'Bereiche',
     now: 'Jetzt',
     map: 'Karte',

@@ -10,6 +10,7 @@ import { networkInterfaces } from 'node:os'
 import { extname, join, sep } from 'node:path'
 import { t } from '../shared/i18n'
 
+export const SECOND_PORT = 8766 // of the second map, which only this computer reaches
 export const LAN_PORT = 8765 // always the same, so an address saved on the phone keeps working
 
 const BODY_MOST = 256 * 1024 // bytes of what a page may send with one asking
@@ -100,8 +101,8 @@ function body(req: IncomingMessage): Promise<string> {
   })
 }
 
-/** Starts answering on the port. failed: called once if the port cannot be had. */
-export function startLan(port: number, asks: LanAsks, failed: (message: string) => void): Lan {
+/** Starts answering on the port. failed: called once if the port cannot be had. host: the one address it answers at; without it, all of this computer's. */
+export function startLan(port: number, asks: LanAsks, failed: (message: string) => void, host?: string): Lan {
   const screens = new Set<ServerResponse>()
   const last = new Map<string, string>()
   // Each piece of news carries the time of this computer when it left: a phone's clock is not this one's.
@@ -166,7 +167,7 @@ export function startLan(port: number, asks: LanAsks, failed: (message: string) 
     })
   })
   server.once('error', (e: NodeJS.ErrnoException) => failed(e.code === 'EADDRINUSE' ? t('app.main.portTaken', { port }) : e.message))
-  server.listen(port)
+  server.listen(port, host)
 
   return {
     tell: (channel, told) => {

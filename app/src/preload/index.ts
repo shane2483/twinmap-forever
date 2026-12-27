@@ -143,6 +143,8 @@ contextBridge.exposeInMainWorld('twinmap', {
   zoomBy: (by: 1 | -1): Promise<void> => ipcRenderer.invoke('zoom-by', by),
   // Shows the map to the other devices of the home network, or stops showing it.
   setLan: (on: boolean): Promise<void> => ipcRenderer.invoke('set-lan', on),
+  // Opens another map in a window of its own, or brings it forward.
+  secondMap: (): Promise<void> => ipcRenderer.invoke('second-map'),
   setParticipate: (on: boolean): Promise<void> => ipcRenderer.invoke('set-participate', on),
   setShareAuction: (on: boolean): Promise<void> => ipcRenderer.invoke('set-share-auction', on),
   setFar: (on: boolean): Promise<void> => ipcRenderer.invoke('set-far', on),

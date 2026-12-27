@@ -2,6 +2,9 @@
 export default {
   // The top row of the main screen (App.svelte): the tabs of the sections, the state of the link, Feedback and Settings.
   top: {
+    // The button that opens another map in its own window: short; and its tooltip.
+    secondMap: 'Second map',
+    secondMapHint: 'Opens another map in its own window, moved on its own: the world in one, a dungeon in the other',
     // The list of the tabs, read aloud only.
     sections: 'Sections',
     // The name of the side panel beside the map, read aloud.

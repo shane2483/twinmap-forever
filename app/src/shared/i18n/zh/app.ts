@@ -1,6 +1,8 @@
 // 简体中文 Twinmap: the notes on every key are in en/app.ts.
 export default {
   top: {
+    secondMap: '第二张地图',
+    secondMapHint: '在单独的窗口中打开另一张可独立移动的地图：一张看世界，一张看地下城',
     sections: '分区',
     now: '当前',
     map: '地图',

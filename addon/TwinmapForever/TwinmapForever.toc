@@ -48,6 +48,7 @@ Marks.lua
 Arrow.lua
 Trip.lua
 Weather.lua
+Flight.lua
 Guide.lua
 GuideWaypoint.lua
 GuidePolestar.lua

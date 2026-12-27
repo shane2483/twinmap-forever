@@ -26,7 +26,8 @@ import { captureAllowed, findGameWindow, loadCapture, onCaptureProblem, programO
 import { readHdr } from './hdr'
 import { gameFolderFrom, gameInstallPaths, gameLocale, installedBuild } from './client-files'
 import { gameWrittenAt, mapBehind } from './keys'
-import { homeAddress, LAN_PORT, startLan, type Lan, type Served } from './lan'
+import { homeAddress, LAN_PORT, SECOND_PORT, startLan, type Lan, type Served } from './lan'
+import { openSecond } from './second'
 import { startLink } from './link'
 import { startBosses } from './bosses'
 import { sendLog, startGameLog, type Ask } from './gamelog'
@@ -431,6 +432,12 @@ function createWindow(): void {
   if (devUrl) void win.loadURL(`${devUrl}#${hash}`)
   else void win.loadFile(join(__dirname, '../renderer/index.html'), { hash })
 
+  // The pages the map is served to besides this window: the phones of the house (lan) and the second map (second).
+  let lan: Lan | null = null, second: { lan: Lan; win: BrowserWindow } | null = null
+  const tellPages = (channel: string, told: unknown): void => {
+    lan?.tell(channel, told)
+    second?.lan.tell(channel, told)
+  }
   const settingsFile = join(app.getPath('userData'), 'settings.json')
   const settings = readSettings(settingsFile)
   let gameFolder = findGameFolder(settings.gameFolder)
@@ -490,7 +497,7 @@ function createWindow(): void {
   const tellQuests = (status: QuestsStatus): void => {
     questsNow = { ...status, fixed: status.fixed ?? questsNow.fixed } // the fixed pins come once: kept for a page that loads later
     if (!win.isDestroyed()) win.webContents.send('quests', status)
-    lan?.tell('quests', questsNow)
+    tellPages('quests', questsNow)
   }
   let quests = startQuests(gameFolder, tellQuests)
   // The addon's log of the participation programme, read from the settings the game saves (gamelog.ts).
@@ -611,7 +618,7 @@ function createWindow(): void {
   }
   const tellKept = (): void => {
     if (!win.isDestroyed()) win.webContents.send('kept', kept)
-    lan?.tell('kept', kept)
+    tellPages('kept', kept)
   }
   win.webContents.on('did-finish-load', tellKept)
   asks('keep', (key: unknown, value: unknown): void => {
@@ -630,13 +637,13 @@ function createWindow(): void {
   // Alerts on those prices (M18-F10), checked at every new listing; a met one goes to the game too when asked (sendParts, below).
   const alerts = startAlerts(join(app.getPath('userData'), 'alerts.json'), (all) => {
     if (!win.isDestroyed()) win.webContents.send('alerts', all)
-    lan?.tell('alerts', all)
+    tellPages('alerts', all)
   }, (parts) => void sendParts(parts))
   let checked: Listing | null = null
   let undercut: ReturnType<typeof startUndercut> | null = null // My auctions (M26-F9): made once the sheets are read, below
   const prices = startPrices(join(app.getPath('userData'), 'prices'), (told) => {
     if (!win.isDestroyed()) win.webContents.send('prices', told)
-    lan?.tell('prices', told)
+    tellPages('prices', told)
     if (told.listing !== checked) {
       alerts.check((checked = told.listing))
       undercut?.check(checked)
@@ -723,7 +730,6 @@ function createWindow(): void {
   // Where the first run stands, looked at every couple of seconds: an addon installed meanwhile shows by itself.
   // The map on the home network, for a phone or a tablet as the second screen: off until the player
   // turns it on in the settings. The same page, the same map files, and what a page may ask for above.
-  let lan: Lan | null = null
   let lanWord: SetupStatus['lan'] = null
   const lookSetup = (): SetupStatus => ({ ...setupStatus(gameFolder, settings, app.getVersion()), ...(process.platform === 'darwin' ? { mac: true, ...(!captureAllowed() ? { screenRecording: false } : {}) } : {}), lan: lanWord, zoom: settings.zoom ?? 1, gpu: { chosen: settings.noGpu !== true, running: GPU }, lang: langNow(), langs: planned(), gameLang: gameLang(), askLang, newsSince: newsSinceOf(settings, app.getVersion()), ...(settings.workspaces ? { workspaces: settings.workspaces } : {}), ...(settings.web ? { web: settings.web } : {}) })
   const lanUrl = async (): Promise<void> => {
@@ -731,30 +737,55 @@ function createWindow(): void {
     const address = await homeAddress()
     if (lan) lanWord = address ? { url: `http://${address}:${LAN_PORT}/?k=${settings.lanCode}` } : { error: t('app.main.noNetwork') }
   }
+  const pageCode = (): string => {
+    if (!settings.lanCode) {
+      settings.lanCode = randomBytes(9).toString('base64url')
+      writeSettings(settingsFile, settings)
+    }
+    return settings.lanCode
+  }
+  // What a page needs before any change.
+  const tellFirst = (to: Lan): void => {
+    to.tell('quests', questsNow)
+    to.tell('kept', kept)
+    to.tell('sheets', sheets)
+    to.tell('portraits', portraitsTold())
+    to.tell('prices', prices.told())
+    to.tell('alerts', alerts.all())
+    to.tell('ext', ext.told())
+  }
   const turnLan = (on: boolean): void => {
     lan?.stop()
     lan = null
     lanWord = null
     if (!on) return
-    if (!settings.lanCode) {
-      settings.lanCode = randomBytes(9).toString('base64url')
-      writeSettings(settingsFile, settings)
-    }
-    const started = startLan(LAN_PORT, { code: settings.lanCode, page: join(__dirname, '../renderer'), tile: served, calls }, (message) => {
+    const started = startLan(LAN_PORT, { code: pageCode(), page: join(__dirname, '../renderer'), tile: served, calls }, (message) => {
       if (lan !== started) return
       lan = null
       lanWord = { error: message }
     })
     lan = started
-    lan.tell('quests', questsNow)
-    lan.tell('kept', kept)
-    lan.tell('sheets', sheets)
-    lan.tell('portraits', portraitsTold())
-    lan.tell('prices', prices.told())
-    lan.tell('alerts', alerts.all())
-    lan.tell('ext', ext.told())
+    tellFirst(lan)
     void lanUrl()
   }
+  // The second map: the page a phone gets, in a window of its own and served to this computer alone, with the phones on or off.
+  ipcMain.handle('second-map', () => {
+    if (second) {
+      if (second.win.isMinimized()) second.win.restore()
+      return second.win.focus()
+    }
+    const code = randomBytes(18).toString('base64url') // of this window alone: the phones' says nothing here
+    const served2 = startLan(SECOND_PORT, { code, page: join(__dirname, '../renderer'), tile: served, calls }, (message) => {
+      if (second?.lan === served2) second.win.destroy()
+      dialog.showErrorBox(app.name, message)
+    }, '127.0.0.1')
+    tellFirst(served2)
+    const opened = openSecond(`http://127.0.0.1:${SECOND_PORT}/`, code, () => {
+      served2.stop()
+      second = null
+    })
+    second = { lan: served2, win: opened }
+  })
   ipcMain.handle('set-lan', (_event, on: unknown) => {
     settings.lan = on === true
     writeSettings(settingsFile, settings)
@@ -822,7 +853,7 @@ function createWindow(): void {
   // Every screen is told the sheets, for the picker of the character: at load, and at every change.
   const tellSheets = (): void => {
     if (!win.isDestroyed()) win.webContents.send('sheets', sheets)
-    lan?.tell('sheets', sheets)
+    tellPages('sheets', sheets)
   }
   win.webContents.on('did-finish-load', tellSheets)
   // The names of items for an auction undercut, in the game's language, from the facts made beside the map.
@@ -855,7 +886,7 @@ function createWindow(): void {
   }
   const tellTips = (): void => {
     if (!win.isDestroyed()) win.webContents.send('tips', tips)
-    lan?.tell('tips', tips)
+    tellPages('tips', tips)
   }
   win.webContents.on('did-finish-load', tellTips)
   const takeTips = (sent: unknown, who: string): void => {
@@ -922,7 +953,7 @@ function createWindow(): void {
   const portraitsTold = (): PortraitsTold => ({ taken: portraits, retake })
   const tellPortraits = (): void => {
     if (!win.isDestroyed()) win.webContents.send('portraits', portraitsTold())
-    lan?.tell('portraits', portraitsTold())
+    tellPages('portraits', portraitsTold())
   }
   win.webContents.on('did-finish-load', tellPortraits)
   const keepPortraits = (now: Portraits): void => {
@@ -1023,7 +1054,7 @@ function createWindow(): void {
     feedsOpen: () => feedsOpen,
     tell: (told) => {
       if (!win.isDestroyed()) win.webContents.send('ext', told)
-      lan?.tell('ext', told)
+      tellPages('ext', told)
     },
     ask: (part) => {
       if (!extWay || !gameFolder || !addonHearsFonts(gameFolder)) return false
@@ -1339,7 +1370,7 @@ function createWindow(): void {
   // all the same: the heartbeat that moves the link's clock on, and that reaches a window that has not answered (a reload).
   // The phones get the same, ten times a second at most. Both only the sections they read (forWindow).
   const HEARTBEAT = 1000
-  let taken = true, sentAt = 0, sentKey = '', lanAt = 0, lanKey = '', lanSeen: Lan | null = null
+  let taken = true, sentAt = 0, sentKey = '', lanAt = 0, lanKey = '', lanSeen: Lan | null = null, secondSeen: Lan | null = null
   ipcMain.on('link-taken', () => (taken = true))
   // Tiles and setup go to the window and the phones when they changed: the reference first (tiles.status() keeps its
   // object, setup is made again every 2 s), the text only when that is another.
@@ -1353,7 +1384,7 @@ function createWindow(): void {
         if (now === text) return
         text = now
         win.webContents.send(channel, value)
-        lan?.tell(channel, value)
+        tellPages(channel, value)
       },
       again: () => ((seen = undefined), (text = '')),
     }
@@ -1391,9 +1422,10 @@ function createWindow(): void {
     if (sections.sheet !== sheetSeen) takeSheet((sheetSeen = sections.sheet))
     lookPortrait(snapshot.state, now)
     ext.look(snapshot.state, now)
-    if (lan !== lanSeen) {
+    if (lan !== lanSeen || (second?.lan ?? null) !== secondSeen) {
       // the phones' map just turned on: what they need before any change
       lanSeen = lan
+      secondSeen = second?.lan ?? null
       tilesTold.again()
       setupTold.again()
       lanKey = ''
@@ -1401,7 +1433,7 @@ function createWindow(): void {
     tilesTold.tell(tiles.status())
     setupTold.tell(setup)
     const key = linkKey(snapshot), shown = (taken && key !== sentKey) || now - sentAt > HEARTBEAT
-    const toLan = !!lan && now - lanAt >= 100 && (key !== lanKey || now - lanAt > HEARTBEAT)
+    const toLan = !!(lan || second) && now - lanAt >= 100 && (key !== lanKey || now - lanAt > HEARTBEAT)
     if (!shown && !toLan) return
     const told = forWindow(snapshot)
     if (shown) {
@@ -1413,7 +1445,7 @@ function createWindow(): void {
     if (toLan) {
       lanAt = now
       lanKey = key
-      lan?.tell('link', told)
+      tellPages('link', told)
     }
   }, SHOW_EVERY)
 
@@ -1508,6 +1540,8 @@ function createWindow(): void {
     clearInterval(tellHere)
     clearInterval(log)
     clearInterval(look)
+    second?.win.destroy()
+    ipcMain.removeHandler('second-map')
     ipcMain.removeHandler('choose-game-folder')
     ipcMain.removeHandler('open-curseforge')
     ipcMain.removeHandler('open-feedback')

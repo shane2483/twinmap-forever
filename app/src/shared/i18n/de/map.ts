@@ -241,6 +241,12 @@ export default {
     raidIn: 'Schlachtzug, {zone}',
     foundIn: '{what}, {zone}',
   },
+  guideWay: {
+    by: 'Route: {who}',
+    fastest: 'Schnellste',
+    balanced: 'Ausgewogen',
+    roads: 'Straßen',
+  },
   weather: {
     clear: 'Klar',
     strange: 'Seltsames Wetter',

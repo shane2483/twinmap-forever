@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { worldOfUnits } from './geo'
-import { guideRouteFrom } from './guide-route'
+import { guideRouteFrom, guideWayFrom } from './guide-route'
 
 test('the way the guide addon draws, by leg, in map units; what does not read is left out', () => {
   const legs = guideRouteFrom({ src: 'Polestar', legs: [
@@ -13,4 +13,11 @@ test('the way the guide addon draws, by leg, in map units; what does not read is
   expect(north).toBeCloseTo(-9100)
   expect(west).toBeCloseTo(201)
   for (const none of [undefined, null, [], {}, { legs: 'x' }]) expect(guideRouteFrom(none)).toEqual([])
+})
+
+test('whose way it is: the addon with its style, another it leaves it to, or ours', () => {
+  const legs = [{ k: 'walk', c: 0, p: [0, 0, 10, 10] }]
+  expect(guideWayFrom({ src: 'Polestar', style: 'fastest', legs })).toEqual({ source: 'Polestar', drawn: true, style: 'fastest', by: null })
+  expect(guideWayFrom({ src: 'Polestar', by: 'Shortest Path Forever' })).toEqual({ source: 'Polestar', drawn: false, style: null, by: 'Shortest Path Forever' })
+  expect(guideWayFrom([])).toBeNull()
 })

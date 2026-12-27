@@ -242,6 +242,12 @@ export default {
     raidIn: '团队副本，{zone}',
     foundIn: '{what}，{zone}',
   },
+  guideWay: {
+    by: '路线：{who}',
+    fastest: '最快',
+    balanced: '均衡',
+    roads: '沿道路',
+  },
   weather: {
     clear: '晴',
     strange: '奇异天气',

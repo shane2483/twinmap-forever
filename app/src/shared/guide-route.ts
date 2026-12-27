@@ -20,3 +20,14 @@ export function guideRouteFrom(section: unknown): GuideLeg[] {
     return [{ mode, continent, straight: l!.s === 1, points }]
   })
 }
+
+export type RouteStyle = 'fastest' | 'balanced' | 'roads'
+/** Whose way the blue line is: that of the guide addon (drawn), or, while it draws none, found by the app; by: the addon it leaves the way to. */
+export type GuideWay = { source: string; drawn: boolean; style: RouteStyle | null; by: string | null }
+
+export function guideWayFrom(section: unknown): GuideWay | null {
+  const s = record(section)
+  if (typeof s?.src !== 'string') return null
+  const style = s.style === 'fastest' || s.style === 'balanced' || s.style === 'roads' ? s.style : null
+  return { source: s.src, drawn: guideRouteFrom(section).length > 0, style, by: typeof s.by === 'string' ? s.by : null }
+}

@@ -159,6 +159,7 @@ test("the way Polestar draws goes out by leg and continent, without the points o
   addon.run(12);
   assert.deepEqual(section(addon, 'guideroute'), {
     src: 'Polestar',
+    style: 'balanced',
     legs: [
       { k: 'walk', c: 0, p: [-9000, 100, -9100, 100, -9100, 201] },
       { k: 'flight', c: 0, p: [-9100, 200, -8000, 300] },
@@ -168,7 +169,13 @@ test("the way Polestar draws goes out by leg and continent, without the points o
   });
   addon.lua('GEOMETRY = nil');
   addon.run(4);
-  assert.deepEqual(section(addon, 'guideroute'), [], 'the way is over: the app hears it');
+  assert.deepEqual(section(addon, 'guideroute'), { src: 'Polestar', style: 'balanced' }, 'the way is over: the app hears it');
+  addon.lua('Polestar.Get = function() return "fastest" end');
+  addon.run(4);
+  assert.equal(section(addon, 'guideroute').style, 'fastest');
+  addon.lua('Polestar.Nav.HandedOff = function() return true end');
+  addon.run(4);
+  assert.deepEqual(section(addon, 'guideroute'), { src: 'Polestar', by: 'Shortest Path Forever' });
 });
 
 test('a long winding way is told in 300 points at most', () => {
@@ -187,7 +194,7 @@ test('a Polestar without its line, or with one that fails: no way is told, and t
   for (const nav of ['', 'Polestar.Nav.GetRouteGeometry = function() error("moved") end', 'Polestar.Nav.GetRouteGeometry = function() return { legs = { { kind = "walk", pts = { 1, 2 } } } } end']) {
     const addon = enterWorld(POLESTAR + nav);
     addon.run(12);
-    assert.equal(section(addon, 'guideroute'), undefined, nav);
+    assert.equal(section(addon, 'guideroute')?.legs, undefined, nav);
     assert.equal(section(addon, 'guidelive').cur, 2, nav);
   }
 });

@@ -241,6 +241,12 @@ export default {
     raidIn: 'Raid, {zone}',
     foundIn: '{what}, {zone}',
   },
+  guideWay: {
+    by: 'Itinéraire : {who}',
+    fastest: 'Le plus rapide',
+    balanced: 'Équilibré',
+    roads: 'Routes',
+  },
   weather: {
     clear: 'Dégagé',
     strange: 'Temps étrange',

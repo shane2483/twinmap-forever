@@ -241,6 +241,12 @@ export default {
     raidIn: 'Banda, {zone}',
     foundIn: '{what}, {zone}',
   },
+  guideWay: {
+    by: 'Ruta: {who}',
+    fastest: 'Más rápida',
+    balanced: 'Equilibrada',
+    roads: 'Caminos',
+  },
   weather: {
     clear: 'Despejado',
     strange: 'Tiempo extraño',

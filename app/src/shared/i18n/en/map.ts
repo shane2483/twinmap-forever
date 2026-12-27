@@ -351,6 +351,14 @@ export default {
     // {what}: what the player's QuestieDB says it is, as Innkeeper or Quest, level 12.
     foundIn: '{what}, {zone}',
   },
+  // Under the place of the character, small: whose way the blue line of the guide is. {who}: the name of an addon, or Twinmap. Then how that
+  // addon prefers to walk, in brackets: the names of Polestar's own choices.
+  guideWay: {
+    by: 'Route: {who}',
+    fastest: 'Fastest',
+    balanced: 'Balanced',
+    roads: 'Roads',
+  },
   // The weather where the character is, after the zone's name and the coordinates: short, beside a small picture of it.
   weather: {
     clear: 'Clear',

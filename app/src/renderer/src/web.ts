@@ -135,6 +135,7 @@ else if (!inApp) {
     newsSeen: () => Promise.resolve(),
     zoomBy: () => Promise.resolve(),
     setLan: () => Promise.resolve(),
+    secondMap: () => Promise.resolve(),
     setParticipate: () => Promise.resolve(),
     setShareAuction: () => Promise.resolve(),
     setFar: () => Promise.resolve(),

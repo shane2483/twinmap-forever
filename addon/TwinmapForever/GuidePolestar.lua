@@ -163,9 +163,13 @@ ns.GuideSource({
   -- same table until its way changes, so the table is the key. Nil while Shortest Path Forever guides for it.
   route = function()
     local nav = P().Nav
-    local geometry = type(nav) == "table" and Try(nav.GetRouteGeometry)
-    if type(geometry) ~= "table" or type(geometry.legs) ~= "table" then return nil end
-    return { key = geometry, legs = geometry.legs }
+    if type(nav) ~= "table" or not nav.GetRouteGeometry then return nil end
+    local style = Try(P().Get, "nav.routeStyle") -- anything but the other two is Balanced to Polestar's router
+    if style ~= "fastest" and style ~= "roads" then style = "balanced" end
+    if Try(nav.HandedOff) == true then return { by = "Shortest Path Forever" } end
+    local geometry = Try(nav.GetRouteGeometry)
+    if type(geometry) ~= "table" or type(geometry.legs) ~= "table" then return { style = style } end
+    return { key = geometry, legs = geometry.legs, style = style }
   end,
   guides = function()
     local out = {}

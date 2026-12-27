@@ -246,6 +246,12 @@ export default {
     raidIn: '공격대, {zone}',
     foundIn: '{what}, {zone}',
   },
+  guideWay: {
+    by: '경로: {who}',
+    fastest: '가장 빠름',
+    balanced: '균형',
+    roads: '길 위주',
+  },
   weather: {
     clear: '맑음',
     strange: '이상한 날씨',
