@@ -366,6 +366,7 @@ window.twinmap = {
   zoomBy: nothing,
   setLan: needsApp(undefined),
   secondMap: nothing,
+  openFeatures: nothing,
   setParticipate: nothing,
   setShareAuction: nothing,
   setUpdates: nothing,

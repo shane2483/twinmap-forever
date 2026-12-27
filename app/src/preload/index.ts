@@ -145,6 +145,8 @@ contextBridge.exposeInMainWorld('twinmap', {
   setLan: (on: boolean): Promise<void> => ipcRenderer.invoke('set-lan', on),
   // Opens another map in a window of its own, or brings it forward.
   secondMap: (): Promise<void> => ipcRenderer.invoke('second-map'),
+  // Opens features.json in the player's editor.
+  openFeatures: (): Promise<unknown> => ipcRenderer.invoke('open-features'),
   setParticipate: (on: boolean): Promise<void> => ipcRenderer.invoke('set-participate', on),
   setShareAuction: (on: boolean): Promise<void> => ipcRenderer.invoke('set-share-auction', on),
   setFar: (on: boolean): Promise<void> => ipcRenderer.invoke('set-far', on),

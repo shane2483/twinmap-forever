@@ -36,7 +36,7 @@ const worker = (kind: 'tiles' | 'quests' | 'walks') => (options: { workerData: W
 }
 
 vi.mock('electron', () => {
-  const webContents = loose({ send: () => {}, on: () => {}, getZoomFactor: () => 1 })
+  const webContents = loose({ send: () => {}, on: () => {}, getZoomFactor: () => 1, session: loose({}) })
   return {
     app: loose({ getPath: () => h.dir, getVersion: () => '1.0.0', getAppPath: () => h.dir, isPackaged: false, name: 'Twinmap', whenReady: () => Promise.resolve() }),
     BrowserWindow: class {
@@ -249,4 +249,18 @@ test('a font held by another program as the app starts: the start send goes at a
   await vi.advanceTimersByTimeAsync(5000)
   expect(h.sent.filter((s) => 'sync' in s)).toHaveLength(1)
   expect(h.sent.filter((s) => s.ext)).toEqual([{ ext: { open: { 'MyFarm:session': 1 } } }])
+})
+
+test('data sharing off in features.json: a yes kept in the settings counts for nothing, and the addon is told to log nothing', async () => {
+  const addon = join(h.game, '_forever_', 'Interface', 'AddOns', 'TwinmapForever')
+  mkdirSync(addon, { recursive: true })
+  writeFileSync(join(addon, 'TwinmapForever.toc'), '## Version: 1.5.0\n## X-Channel: 2\n')
+  writeFileSync(join(h.dir, 'settings.json'), JSON.stringify({ setupDone: true, participate: true, shareAuction: true }))
+  await start()
+  await until(() => h.sent.some((s) => 'sync' in s))
+  expect(h.sent.find((s) => 'sync' in s)).toMatchObject({ log: false, scan: false })
+  h.sent = []
+  await ask('set-participate', true)
+  await ask('set-share-auction', true)
+  expect(h.sent.filter((s) => s.log === true || s.scan === true)).toEqual([])
 })

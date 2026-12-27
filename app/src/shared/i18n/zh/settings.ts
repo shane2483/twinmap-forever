@@ -131,6 +131,8 @@ export default {
   },
 
   window: {
+    features: '选择功能',
+    featuresHint: '打开一个小文本文件，可开启或关闭Twinmap的各个部分。保存后重启Twinmap。',
     onTop: '让Twinmap始终显示在其他窗口上方',
     // GS FONT_SIZE.
     textSize: '字体大小',

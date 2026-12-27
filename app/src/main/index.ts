@@ -32,6 +32,7 @@ import { startLink } from './link'
 import { startBosses } from './bosses'
 import { sendLog, startGameLog, type Ask } from './gamelog'
 import { startScans } from './scans'
+import { readFeatures } from './features'
 import { describe, fault, pageError, startHealth } from './health'
 import { startLog } from './log'
 import { questieStamp } from './questie'
@@ -352,7 +353,9 @@ function guardWeb(win: BrowserWindow): void {
     guest.on('will-navigate', stay)
     guest.on('will-redirect', stay)
   })
+  // Chromium's spell checker fetches its dictionaries from Google as it starts: never asked for here.
   const web = session.fromPartition(WEB_PARTITION)
+  for (const s of [web, win.webContents.session]) s.setSpellCheckerEnabled(false)
   web.setPermissionRequestHandler((_contents, _permission, done) => done(false))
   web.setPermissionCheckHandler(() => false)
 }
@@ -381,7 +384,7 @@ function createWindow(): void {
     // macOS: the three buttons sit centred in our top row (see macButtons below).
     ...(process.platform === 'darwin' ? { trafficLightPosition: macButtonsAt(1) } : {}),
     // webviewTag: the Web panel (M28), whose webview guardWeb keeps to itself.
-    webPreferences: { preload: join(__dirname, '../preload/index.js'), webviewTag: true },
+    webPreferences: { preload: join(__dirname, '../preload/index.js'), webviewTag: true, spellcheck: false },
   })
   guardWeb(win)
   if (process.platform === 'darwin') macButtons(win)
@@ -440,6 +443,8 @@ function createWindow(): void {
   }
   const settingsFile = join(app.getPath('userData'), 'settings.json')
   const settings = readSettings(settingsFile)
+  // The parts of the app that are on, as the player wrote them in features.json; read once, as the app starts.
+  const featuresFile = join(app.getPath('userData'), 'features.json'), features = readFeatures(featuresFile, record.say)
   let gameFolder = findGameFolder(settings.gameFolder)
   // The language: the one chosen in the settings, else the game's, else English. The pages ask for it as they load.
   // TWINMAP_LANGS=all, for trials, offers the languages written but not out yet.
@@ -450,7 +455,7 @@ function createWindow(): void {
   let askLang = askLangOf(settings, gameLang(), offered)
   // The participation programme: with the choice on, the samples of a run in a dungeon are sent when the
   // character leaves it. With it off nothing is kept and nothing is sent. TWINMAP_SAMPLES, for trials, names another address.
-  const participates = (): boolean => settings.participate === true
+  const participates = (): boolean => features.dataSharing && settings.participate === true
   // A Twinmap run from its sources (a trial, a .cmd launcher: version 0.0.0) sends nothing to the real server: it reads the
   // real game with a log-sent.json of its own and would send again what the installed app sent. A trial's TWINMAP_SAMPLES still gets it.
   const sends = (): boolean => participates() && (app.isPackaged || process.env.TWINMAP_SAMPLES !== undefined)
@@ -519,7 +524,7 @@ function createWindow(): void {
   )
   // The scans of the Chinese auction houses (M30): a yes of their own. TWINMAP_AUCTION, for trials, names another address: a
   // Twinmap run from its sources sends none without it.
-  const sharesAuction = (): boolean => settings.shareAuction === true
+  const sharesAuction = (): boolean => features.dataSharing && features.auctionHouse && settings.shareAuction === true
   const scans = startScans(() => gameFolder, join(app.getPath('userData'), 'scans-sent.json'), app.getVersion(), () => sharesAuction() && (app.isPackaged || process.env.TWINMAP_AUCTION !== undefined), record.say, process.env.TWINMAP_AUCTION)
   // The app's health, for the same programme: its errors and the times of its looks at the minimap (health.ts).
   const health = startHealth(
@@ -662,10 +667,11 @@ function createWindow(): void {
   asks('ah-unalert', (t: unknown): void => alerts.remove(t))
   asks('ah-undercut', (on: unknown): boolean => undercut?.on(on) ?? true)
   asks('ah-house', (region: unknown, house: unknown, others: unknown): void => {
+    if (!features.auctionHouse) return // no price is asked of anyone
     prices.want(region, house)
     beside.forEach((b, i) => (Array.isArray(others) && others[i] !== undefined ? b.want(region, others[i]) : b.want(null, null)))
   })
-  asks('ah-again', (): void => prices.again())
+  asks('ah-again', (): void => (features.auctionHouse ? prices.again() : undefined))
   asks('ah-day-lows', () => prices.dayLows())
   asks('ah-history', (keys: unknown, days: unknown, i: unknown) => (typeof i === 'number' && beside[i] ? beside[i].history(keys, days) : prices.history(keys, days)))
   // What the window may ask for, and only this: to let the player pick the game folder, to open the
@@ -720,7 +726,7 @@ function createWindow(): void {
   asks('lang', (): string => langNow())
   asks('look', (): Look => ({ theme: settings.theme ?? DEFAULT_THEME, accent: settings.accent ?? 'theme', density: settings.density ?? 'normal' }))
   // What the player wrote in the Feedback window, sent when they press Send. TWINMAP_API, for trials, names another address.
-  asks('send-feedback', (sent: unknown): Promise<string | null> => sendFeedback(sent, record.read, process.env.TWINMAP_API))
+  asks('send-feedback', (sent: unknown): Promise<string | null> => !features.feedback ? Promise.resolve(t('settings.feedback.fails.notDelivered')) : sendFeedback(sent, record.read, process.env.TWINMAP_API))
   // A conversion that failed is started again, from where it stopped: the cause may be gone (a full disk, a folder in use).
   asks('retry-tiles', () => {
     if (tiles.status().state !== 'failed') return
@@ -731,7 +737,7 @@ function createWindow(): void {
   // The map on the home network, for a phone or a tablet as the second screen: off until the player
   // turns it on in the settings. The same page, the same map files, and what a page may ask for above.
   let lanWord: SetupStatus['lan'] = null
-  const lookSetup = (): SetupStatus => ({ ...setupStatus(gameFolder, settings, app.getVersion()), ...(process.platform === 'darwin' ? { mac: true, ...(!captureAllowed() ? { screenRecording: false } : {}) } : {}), lan: lanWord, zoom: settings.zoom ?? 1, gpu: { chosen: settings.noGpu !== true, running: GPU }, lang: langNow(), langs: planned(), gameLang: gameLang(), askLang, newsSince: newsSinceOf(settings, app.getVersion()), ...(settings.workspaces ? { workspaces: settings.workspaces } : {}), ...(settings.web ? { web: settings.web } : {}) })
+  const lookSetup = (): SetupStatus => ({ ...setupStatus(gameFolder, settings, app.getVersion()), features, ...(features.dataSharing ? {} : { participate: false, shareAuction: false }), ...(process.platform === 'darwin' ? { mac: true, ...(!captureAllowed() ? { screenRecording: false } : {}) } : {}), lan: lanWord, zoom: settings.zoom ?? 1, gpu: { chosen: settings.noGpu !== true, running: GPU }, lang: langNow(), langs: planned(), gameLang: gameLang(), askLang, newsSince: newsSinceOf(settings, app.getVersion()), ...(settings.workspaces ? { workspaces: settings.workspaces } : {}), ...(settings.web ? { web: settings.web } : {}) })
   const lanUrl = async (): Promise<void> => {
     if (!lan) return
     const address = await homeAddress()
@@ -758,7 +764,7 @@ function createWindow(): void {
     lan?.stop()
     lan = null
     lanWord = null
-    if (!on) return
+    if (!on || !features.phoneView) return
     const started = startLan(LAN_PORT, { code: pageCode(), page: join(__dirname, '../renderer'), tile: served, calls }, (message) => {
       if (lan !== started) return
       lan = null
@@ -769,7 +775,9 @@ function createWindow(): void {
     void lanUrl()
   }
   // The second map: the page a phone gets, in a window of its own and served to this computer alone, with the phones on or off.
+  ipcMain.handle('open-features', () => shell.openPath(featuresFile))
   ipcMain.handle('second-map', () => {
+    if (!features.secondMap) return
     if (second) {
       if (second.win.isMinimized()) second.win.restore()
       return second.win.focus()
@@ -1421,7 +1429,7 @@ function createWindow(): void {
     if (sections.kills !== killsSeen) bosses.kills((killsSeen = sections.kills), now)
     if (sections.sheet !== sheetSeen) takeSheet((sheetSeen = sections.sheet))
     lookPortrait(snapshot.state, now)
-    ext.look(snapshot.state, now)
+    if (features.otherAddons) ext.look(snapshot.state, now)
     if (lan !== lanSeen || (second?.lan ?? null) !== secondSeen) {
       // the phones' map just turned on: what they need before any change
       lanSeen = lan
@@ -1542,6 +1550,7 @@ function createWindow(): void {
     clearInterval(look)
     second?.win.destroy()
     ipcMain.removeHandler('second-map')
+    ipcMain.removeHandler('open-features')
     ipcMain.removeHandler('choose-game-folder')
     ipcMain.removeHandler('open-curseforge')
     ipcMain.removeHandler('open-feedback')

@@ -130,6 +130,8 @@ export default {
   },
 
   window: {
+    features: '기능 선택',
+    featuresHint: 'Twinmap의 각 부분을 켜고 끄는 작은 텍스트 파일을 엽니다. 저장한 다음 Twinmap을 다시 시작하세요.',
     // Twinmap is read 트윈맵: the particles after it follow the final ㅂ.
     onTop: 'Twinmap을 항상 다른 창 위에 표시',
     // GS FONT_SIZE.

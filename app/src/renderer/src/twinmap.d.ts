@@ -65,6 +65,7 @@ declare global {
       zoomBy: (by: 1 | -1) => Promise<void>
       setLan: (on: boolean) => Promise<void>
       secondMap: () => Promise<void>
+      openFeatures: () => Promise<unknown>
       setParticipate: (on: boolean) => Promise<void>
       setShareAuction: (on: boolean) => Promise<void>
       setFar: (on: boolean) => Promise<void>

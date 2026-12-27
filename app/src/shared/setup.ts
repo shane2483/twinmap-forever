@@ -1,4 +1,5 @@
 // The first run: its pages, one thing each, and what each says.
+import type { Features } from './features'
 import type { WebKept } from './web-pages'
 import type { Workspaces } from './workspaces'
 import type { LinkStatus } from './link'
@@ -21,6 +22,8 @@ export interface SetupStatus {
   shortestPath: boolean
   /** The guide addons among them (GUIDE_FOLDERS in guide.ts), by their folder; missing for none. */
   guides?: string[]
+  /** The parts of the app that are on (features.json); missing for all as by default. */
+  features?: Features
   /** The first run was gone through once, in this run or an earlier one. */
   done: boolean
   /** The version of this app. */

@@ -2,7 +2,7 @@
   // Settings: a window over the map, its categories in a column on the left, the rows of the one chosen on the right. On a
   // narrow window the column keeps its icons only. Closed with the cross or Escape; the category chosen is kept for the session.
   import licences from '../../../../THIRD-PARTY-LICENSES?raw'
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import { thirdParties } from '../../shared/licences'
   import type { SetupStatus } from '../../shared/setup'
   import type { ExtTold } from '../../shared/ext'
@@ -41,7 +41,7 @@
     { key: 'game', name: 'settings.categories.game', glyph: 'folder' },
     ...(inApp
       ? [
-          { key: 'phone' as const, name: 'settings.phone.title' as const, glyph: 'phone' as const },
+          ...(untrack(() => setup.features?.phoneView) !== false ? [{ key: 'phone' as const, name: 'settings.phone.title' as const, glyph: 'phone' as const }] : []),
           { key: 'privacy' as const, name: 'settings.categories.privacy' as const, glyph: 'shield' as const },
         ]
       : []),
@@ -162,6 +162,10 @@
       {#if inApp}
         <label class="choice">{t('settings.window.textSize')} <select class="field size" value={setup.zoom ?? 1} onchange={(e) => window.twinmap.setZoom(Number(e.currentTarget.value))}>{#each ZOOMS as z (z)}<option value={z}>{num(z, { style: 'percent' })}</option>{/each}</select></label>
         <label class="choice"><input type="checkbox" class="check" checked={setup.onTop} onchange={(e) => window.twinmap.setOnTop(e.currentTarget.checked)} />{t('settings.window.onTop')}</label>
+        <div class="setting">
+          <button class="btn" onclick={() => void window.twinmap.openFeatures()}>{t('settings.window.features')}</button>
+          <p class="hint">{t('settings.window.featuresHint')}</p>
+        </div>
       {/if}
     {:else if cat === 'appearance'}
       {#if chooses}
@@ -353,6 +357,7 @@
         <label class="choice"><input type="checkbox" class="check" checked={setup.updates !== false} onchange={(e) => window.twinmap.setUpdates(e.currentTarget.checked)} />{t('settings.updates.on')}</label>
         <p class="hint">{t('settings.updates.what')}</p>
       </div>
+      {#if setup.features?.dataSharing !== false}
       <!-- The participation programme: the words approved with its notice (site/privacy.html, "participation"). -->
       <div class="setting">
         <h3 class="sub">{t('participate.title')}</h3>
@@ -366,6 +371,7 @@
           <label class="choice"><input type="checkbox" class="check" checked={setup.shareAuction === true} onchange={(e) => window.twinmap.setShareAuction(e.currentTarget.checked)} />{t('settings.participate.shareAh')}</label>
           <p class="hint">{t('settings.participate.shareAhWhat')} <button class="link" onclick={() => void window.twinmap.openFeedback('sharePrices', '')}>{t('participate.full')}</button></p>
         </div>
+      {/if}
       {/if}
     {:else if cat === 'keys'}
       <dl class="keys">

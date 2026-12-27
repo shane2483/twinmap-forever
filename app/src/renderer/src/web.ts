@@ -136,6 +136,7 @@ else if (!inApp) {
     zoomBy: () => Promise.resolve(),
     setLan: () => Promise.resolve(),
     secondMap: () => Promise.resolve(),
+    openFeatures: () => Promise.resolve(),
     setParticipate: () => Promise.resolve(),
     setShareAuction: () => Promise.resolve(),
     setFar: () => Promise.resolve(),

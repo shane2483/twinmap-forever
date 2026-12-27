@@ -130,6 +130,8 @@ export default {
   },
 
   window: {
+    features: 'Choisir les fonctions',
+    featuresHint: 'Ouvre un petit fichier texte qui active ou désactive des parties entières de Twinmap. Enregistrez-le, puis redémarrez Twinmap.',
     onTop: 'Garder Twinmap au-dessus des autres fenêtres',
     textSize: 'Taille du texte',
     gpu: 'Utiliser l’accélération matérielle',

@@ -21,6 +21,7 @@
   import Stops from './Stops.svelte'
   import GuidePanel from './Guide.svelte'
   import { guideFrom, guideMarks, waypointFrom } from '../../shared/guide'
+  import { featuresFrom, panelsOff } from '../../shared/features'
   import { guideRouteFrom, guideWayFrom } from '../../shared/guide-route'
   import { flightFrom } from '../../shared/flight'
   import { weatherFrom } from '../../shared/weather'
@@ -34,7 +35,7 @@
   import { newsFor, type Go } from '../../shared/news'
   import FirstRun from './FirstRun.svelte'
   import Glyph from './Glyph.svelte'
-  import { add as addPanel, create as createSpace, edit, frame, layout, mount, move as moveSpace, name as nameExt, nameOf, nowOver, offer, open as openSpace, PART_DRAG, reach, remove as removeSpace, rename as renameSpace, reset as resetSpace, restore as restoreSpaces, section, setMapRight, titleOf, unmount } from './frame.svelte'
+  import { add as addPanel, ban, create as createSpace, edit, frame, layout, mount, move as moveSpace, name as nameExt, nameOf, nowOver, offer, open as openSpace, PART_DRAG, reach, remove as removeSpace, rename as renameSpace, reset as resetSpace, restore as restoreSpaces, section, setMapRight, titleOf, unmount } from './frame.svelte'
   import { CHARACTER, MOST, NAME_MOST } from '../../shared/workspaces'
   import Logo from './Logo.svelte'
   import Map from './Map.svelte'
@@ -107,7 +108,7 @@
   // The shopping lists (M10-F4), kept the same way: a + puts a recipe or an item on the list of the character picked.
   const keptShopping = kept('shopping', shoppingFrom)
   const addToList = (item: number, spell?: number): void => {
-    if (shown) keptShopping.value = addTo(keptShopping.value, shown.key, item, spell)
+    if (shown && on.shoppingList) keptShopping.value = addTo(keptShopping.value, shown.key, item, spell)
   }
   // The vendors of the list whose pins the map shows whatever its filters (M10-F19): turned on, the map comes in view.
   let shopVendors = $state.raw<number[]>([])
@@ -155,6 +156,8 @@
 
   // The first run shows by itself until its steps were all done once; then the app opens on the map.
   let setup = $state.raw<SetupStatus | null>(null)
+  // The parts of the app that are on (features.json).
+  const on = $derived(featuresFrom(setup?.features))
   // A page loaded again in another language opens where the player chose it: the first run or Settings.
   const keptView = sessionStorage.getItem('view')
   sessionStorage.removeItem('view')
@@ -395,7 +398,7 @@
   $effect(() => {
     if (!frameBox || !stashBox || !setupKnown) return
     const [root, held] = [frameBox, stashBox]
-    untrack(() => mount(root, held, setup?.workspaces))
+    untrack(() => (ban(panelsOff(on)), mount(root, held, setup?.workspaces)))
     return unmount
   })
   $effect(() => {
@@ -552,17 +555,17 @@
     {/if}
   {/if}
   {#if onSetup === false && mapReady}
-    <Search ready={mapReady} {pos} side={char?.side} onadd={shown ? addToList : undefined} onpick={(place) => (reach('map'), mapView?.goTo(place))} />
+    <Search ready={mapReady} {pos} side={char?.side} onadd={shown && on.shoppingList ? addToList : undefined} onpick={(place) => (reach('map'), mapView?.goTo(place))} />
   {/if}
   {#if status}
     <!-- The state of the link is the Pause button too: two bars to pause, the arrow of play to resume. -->
     <button class="status" class:alone={onSetup !== false || !mapReady} class:paused title={paused ? t('app.top.resume') : t('app.top.pause')} aria-label={paused ? t('app.top.resume') : t('app.top.pause')} aria-pressed={paused} onclick={() => setPause(!paused)}><i class={status.tone}></i><span class="word">{status.word}</span>{#if inbox && !inbox.off && inbox.id === undefined}<span class="left" class:low={inbox.left < 5}>{t('app.top.sendsLeft', { count: inbox.left })}</span>{/if}<span class="toggle"><Glyph name={paused ? 'play' : 'pause'} size={16} /></span></button>
   {/if}
-  {#if setup}
+  {#if setup && on.feedback}
     <!-- The bug and the cog say what the words may not, to those who do not know them; in a narrow window they stand alone. The sections have theirs too: the pin of where you are, the bag. -->
     <button class="entry feedback" title={t('app.top.feedbackHint')} aria-label={t('app.top.feedback')} onclick={() => (onFeedback = true)}><Glyph name="bug" size={18} /><span class="word">{t('app.top.feedback')}</span></button>
   {/if}
-  {#if inApp && onSetup === false && mapReady}
+  {#if inApp && on.secondMap && onSetup === false && mapReady}
     <button class="entry" title={t('app.top.secondMapHint')} aria-label={t('app.top.secondMap')} onclick={() => void window.twinmap.secondMap()}><Glyph name="windows" size={18} /><span class="word">{t('app.top.secondMap')}</span></button>
   {/if}
   {#if onSetup === false}
@@ -579,7 +582,7 @@
 <!-- The language after the update, then What's new, then Help improve Twinmap: each asked once, on this computer only, after the first run and never over another window. -->
 {#if inApp && setup?.askLang && !langClosed && onSetup === false && !onFeedback}
   <LangAsk {setup} onclose={() => (langClosed = true)} />
-{:else if inApp && news.length && !newsClosed && onSetup === false && !onFeedback}
+{:else if inApp && on.whatsNew && news.length && !newsClosed && onSetup === false && !onFeedback}
   <WhatsNew releases={news} since={setup?.newsSince || undefined} onclose={() => (newsClosed = true)} ongo={go} />
 {:else if inApp && setup && setup.participate === null && !answered && onSetup === false && !onFeedback}
   <Participate onclose={() => (answered = true)} />
@@ -678,7 +681,7 @@
         <b>{pos.zone ?? t('app.map.unknownZone')}</b>
         {pos.sub ?? ''}
         {pos.x !== undefined && pos.y !== undefined ? `${pos.x.toFixed(1)}, ${pos.y.toFixed(1)}` : ''}
-        {#if weather && !pos.inst}<WeatherBadge {weather} {night} />{/if}
+        {#if weather && on.weather && !pos.inst}<WeatherBadge {weather} {night} />{/if}
         {#if guideWaySaid && !flight && !pos.inst}<small>{guideWaySaid}</small>{/if}
       </div>
     {/if}
@@ -712,9 +715,10 @@
       </p>
     {/if}
     {#if npc}
-      {#key npc}<Stops id="now"><NpcPanel pin={npc} {sheets} {shown} {now} {listing} onclose={() => (npc = null)} onadd={addToList} /></Stops>{/key}
+      {#key npc}<Stops id="now"><NpcPanel pin={npc} {sheets} {shown} {now} {listing} onclose={() => (npc = null)} onadd={on.shoppingList ? addToList : undefined} /></Stops>{/key}
     {/if}
     <!-- The shopping list (M10-F4), above Now: a block taken out into a panel of its own as the others are. -->
+    {#if on.shoppingList}
     <div class="block-home"><div class="block surface" use:section={'shopping'}>
       {#if frame.editing}{@const pull = t('app.layout.pull')}<button class="block-pull" draggable="true" title={pull} aria-label="{pull}: {titleOf('shopping')}" ondragstart={(e) => e.dataTransfer?.setData(PART_DRAG, 'shopping')} onclick={() => addPanel('shopping')}><Glyph name="layout" size={14} /></button>{/if}
       <Stops id="shopping">
@@ -722,7 +726,9 @@
       {#if !keptShopping.value[shown?.key ?? '']?.length}<p class="block-empty"><b>{t('items.shopping.title')}</b> {t('items.shopping.empty')}</p>{/if}
       </Stops>
     </div></div>
+    {/if}
     <Now
+      questLists={on.questLists}
       {pos}
       {quests}
     {log}
@@ -758,6 +764,7 @@
       </div></div>
     {/if}
     <!-- Experience, a block of Now that is taken out into a panel of its own as the others are (Now.svelte). -->
+    {#if on.experience}
     <div class="block-home"><div class="block surface" use:section={'experience'}>
       {#if frame.editing}{@const pull = t('app.layout.pull')}<button class="block-pull" draggable="true" title={pull} aria-label="{pull}: {titleOf('experience')}" ondragstart={(e) => e.dataTransfer?.setData(PART_DRAG, 'experience')} onclick={() => addPanel('experience')}><Glyph name="layout" size={14} /></button>{/if}
       <Stops id="experience">
@@ -776,19 +783,20 @@
       {/if}
       </Stops>
     </div></div>
+    {/if}
   </aside>
   {#each CHARACTER as part (part)}
-    <div class="sec" use:section={part}><Stops id={part}><Items {part} {sheets} {portraits} {shown} known={characters} {now} {listing} onpick={(key) => (picked = key)} /></Stops></div>
+    {#if on.characters}<div class="sec" use:section={part}><Stops id={part}><Items {part} {sheets} {portraits} {shown} known={characters} {now} {listing} onpick={(key) => (picked = key)} /></Stops></div>{/if}
   {/each}
-  <div class="sec" use:section={'professions'}><Stops id="professions"><Professions {sheets} {shown} ready={mapReady} onadd={shown ? addToList : undefined} /></Stops></div>
-  <div class="sec" use:section={'spellbook'}><Stops id="spellbook"><Spellbook {sheets} {shown} ready={mapReady} /></Stops></div>
-  <div class="sec" use:section={'web'}><Stops id="web"><Web kept={setup?.web} ready={!!setup} /></Stops></div>
+  {#if on.professions}<div class="sec" use:section={'professions'}><Stops id="professions"><Professions {sheets} {shown} ready={mapReady} onadd={shown && on.shoppingList ? addToList : undefined} /></Stops></div>{/if}
+  {#if on.spellbook}<div class="sec" use:section={'spellbook'}><Stops id="spellbook"><Spellbook {sheets} {shown} ready={mapReady} /></Stops></div>{/if}
+  {#if on.webPanel}<div class="sec" use:section={'web'}><Stops id="web"><Web kept={setup?.web} ready={!!setup} /></Stops></div>{/if}
   <div class="sec" use:section={'feeds'}>{#if ext && inApp}<Stops id="feeds"><Feeds told={ext} who={char?.name && firstName(char.name)} {live} seen={feedsSeen} ready={mapReady} bind:choosing onplace={(to) => (reach('map'), mapView?.goTo(to))} /></Stops>{/if}</div>
   {#each frame.ext.all as panel (panel)}
     <div class="sec" use:section={panel}>{#if ext}<Stops id="ext" title={titleOf(panel)}>{@render other(extOf(panel)!, frame.ext.seen.includes(panel))}</Stops>{/if}</div>
   {/each}
-  <div class="sec" use:section={'talents'}><Stops id="talents"><Talents {sheets} {shown} ready={mapReady} /></Stops></div>
-  <div class="sec" use:section={'search'}><Stops id="search"><Auction {house} {china} shares={setup?.shareAuction} {besides} {otherSide} onotherside={showOtherSide} chosen={!!chosenHouse} hints={char ?? null} who={char?.name ?? null} {prices} {listing} {sheets} known={characters} {homes} {now} {alerts} {showAlerts} onchoose={chooseHouse} lists={keptShopping.value} /></Stops></div>
+  {#if on.talents}<div class="sec" use:section={'talents'}><Stops id="talents"><Talents {sheets} {shown} ready={mapReady} /></Stops></div>{/if}
+  {#if on.auctionHouse}<div class="sec" use:section={'search'}><Stops id="search"><Auction {house} {china} shares={setup?.shareAuction} {besides} {otherSide} onotherside={showOtherSide} chosen={!!chosenHouse} hints={char ?? null} who={char?.name ?? null} {prices} {listing} {sheets} known={characters} {homes} {now} {alerts} {showAlerts} onchoose={chooseHouse} lists={keptShopping.value} /></Stops></div>{/if}
 </div>
 {/if}
 

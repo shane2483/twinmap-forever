@@ -154,6 +154,23 @@ function paired(dock: Dock): boolean {
 // and the demo of the site has none.
 const off = new Set<string>(inApp ? [] : ['feeds'])
 
+// The panels of the parts switched off in features.json (shared/features.ts), for good while the app runs.
+const banned = new Set<string>()
+const gone = (id: string): boolean => off.has(id) || banned.has(id) || (banned.has('feeds') && extOf(id) !== null)
+/** Whether a panel can be had at all: with its part switched off it cannot. */
+export const offered = (id: string): boolean => !gone(id)
+/** Called once, before mount. */
+export function ban(ids: string[]): void {
+  for (const id of ids) banned.add(id)
+}
+// The workspaces there are at first, but those whose one panel is switched off.
+const defaults = (): Space[] => DEFAULTS.filter((id) => !gone(id === 'ah' ? 'search' : id)).map((id) => ({ id }))
+// Whether a layout kept has a panel left to show.
+const leaves = (kept: unknown): boolean => {
+  const ids = Object.keys((kept as { panels?: object } | null)?.panels ?? {})
+  return !ids.length || ids.some((id) => !gone(id))
+}
+
 /** A panel offered or not: taken out of every workspace when not; back in Add panel, and in its home, when it is. */
 export function offer(id: string, on: boolean): void {
   if (on !== off.has(id)) return
@@ -188,7 +205,7 @@ function tell(): void {
   const dock = made[frame.open]?.dock
   if (!dock) return
   const here = new Set(dock.panels.map((p) => p.id))
-  frame.missing = PANELS.filter((id) => !here.has(id) && !off.has(id))
+  frame.missing = PANELS.filter((id) => !here.has(id) && !gone(id))
   frame.paired = paired(dock)
   layout.sided = made.some((m) => paired(m.dock))
   sight()
@@ -269,7 +286,7 @@ const fit = (): void => made.forEach((m, i) => (dress(m.dock), hold(i)))
 const CHARACTER_WIDE = 1000
 const BEHIND_INVENTORY = ['professions', 'spellbook', 'talents']
 function characters(dock: Dock, at?: string): void {
-  const put = (id: string, position?: Parameters<Dock['addPanel']>[0]['position']): void => void dock.addPanel({ id, component: id, title: TITLES[id]!(), ...(position && { position }) })
+  const put = (id: string, position?: Parameters<Dock['addPanel']>[0]['position']): void => void (gone(id) || dock.addPanel({ id, component: id, title: TITLES[id]!(), ...(position && { position }) }))
   put('character', at ? { referencePanel: at, direction: 'within' } : undefined)
   const old = at && dock.getGroupPanel(at)
   if (old) dock.removePanel(old)
@@ -350,7 +367,7 @@ function make(space: Space, kept?: unknown, right?: boolean, wide?: number): voi
     }
     // A panel this version has not: out. So is, on a phone, one of another addon: there they are a section of their own
     // (App.svelte). Titles in the language spoken now.
-    for (const panel of [...dock.panels]) if (!((PANELS as readonly string[]).includes(panel.id) || (inApp && extOf(panel.id))) || off.has(panel.id)) dock.removePanel(panel)
+    for (const panel of [...dock.panels]) if (!((PANELS as readonly string[]).includes(panel.id) || (inApp && extOf(panel.id))) || gone(panel.id)) dock.removePanel(panel)
     if (!dock.panels.length) throw new Error('empty')
     for (const panel of dock.panels) {
       if (extOf(panel.id) && panel.title && !given[panel.id]) given = { ...given, [panel.id]: panel.title }
@@ -402,9 +419,11 @@ function unmake(i: number): void {
 export function mount(box: HTMLElement, stashed: HTMLElement, kept: Workspaces | undefined): void {
   root = box
   stash = stashed
-  frame.spaces = kept ? kept.spaces.map(({ id, name }) => (name ? { id, name } : { id })) : DEFAULTS.map((id) => ({ id }))
-  frame.open = kept?.open ?? 0
-  frame.spaces.forEach((space, i) => make(space, kept?.spaces[i]?.layout))
+  // A workspace kept with nothing but panels switched off is not laid out; the one open stays so where it can.
+  const spaces = kept?.spaces.filter((s) => leaves(s.layout)) ?? []
+  frame.spaces = spaces.length ? spaces.map(({ id, name }) => (name ? { id, name } : { id })) : defaults()
+  frame.open = Math.max(0, spaces.findIndex((s) => s === kept?.spaces[kept.open]))
+  frame.spaces.forEach((space, i) => make(space, spaces[i]?.layout))
   side()
   show()
   lay()
@@ -483,6 +502,7 @@ export function edit(on: boolean): void {
 /** A panel the open workspace has not, on the right of it all, a third as wide; a block of Now under the column; a panel of
  * another addon a tab beside Now, where there is one. */
 export function add(id: string): void {
+  if (gone(id)) return
   const dock = made[frame.open]?.dock
   if (!dock || !exists(id) || has(dock, id)) return
   if (extOf(id) && has(dock, 'now')) dock.addPanel({ id, component: id, title: titleOf(id), position: { referencePanel: 'now', direction: 'within' } })
@@ -514,7 +534,7 @@ export function reset(): void {
 export function restore(): void {
   if (!made.length) return
   while (made.length) unmake(made.length - 1)
-  frame.spaces = DEFAULTS.map((id) => ({ id }))
+  frame.spaces = defaults()
   frame.open = 0
   for (const space of frame.spaces) make(space, undefined, layout.mapRight, PANEL.start)
   show()

@@ -21,7 +21,7 @@ export function openSecond(url: string, code: string, closed: () => void): Brows
     minHeight: 360,
     backgroundColor: WINDOW.background,
     autoHideMenuBar: true,
-    webPreferences: { partition: 'persist:second', contextIsolation: true, nodeIntegration: false, sandbox: true },
+    webPreferences: { partition: 'persist:second', contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   })
   win.removeMenu()
   if ((saved as { maximized?: unknown } | null)?.maximized === true) win.maximize()
@@ -31,6 +31,7 @@ export function openSecond(url: string, code: string, closed: () => void): Brows
     if (!to.startsWith(url)) event.preventDefault()
   })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.session.setSpellCheckerEnabled(false)
   win.webContents.session.setPermissionRequestHandler((_contents, _permission, done) => done(false))
   win.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown' || input.key !== 'F11') return

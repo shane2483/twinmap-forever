@@ -130,6 +130,8 @@ export default {
   },
 
   window: {
+    features: 'Funktionen wählen',
+    featuresHint: 'Öffnet eine kleine Textdatei, die ganze Teile von Twinmap ein- oder ausschaltet. Speichern, dann Twinmap neu starten.',
     // "Immer im Vordergrund" is how Windows and German apps name it.
     onTop: 'Twinmap immer im Vordergrund',
     // The game's "Schriftgröße" (GS FONT_SIZE).

@@ -130,6 +130,8 @@ export default {
   },
 
   window: {
+    features: 'Elegir funciones',
+    featuresHint: 'Abre un pequeño archivo de texto que activa o desactiva partes enteras de Twinmap. Guárdalo y reinicia Twinmap.',
     onTop: 'Mantener Twinmap sobre las demás ventanas',
     textSize: 'Tamaño del texto',
     gpu: 'Usar aceleración por hardware',

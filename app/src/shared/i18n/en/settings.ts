@@ -189,6 +189,9 @@ export default {
 
   // In General: the app's window, switches and the text size; the hardware acceleration (gpu) is in Graphics.
   window: {
+    // The button that opens the file of the parts that are on, and under it what the file is for.
+    features: 'Choose features',
+    featuresHint: 'Opens a small text file that switches whole parts of Twinmap on or off. Save it, then restart Twinmap.',
     onTop: 'Keep Twinmap on top of other windows',
     // Followed by a list of sizes: 80%, 90%, 100%...
     textSize: 'Text size',

@@ -63,7 +63,9 @@
     onremove,
     onmove,
     onstop,
+    questLists = true, // the quest log and Nearby, unless switched off in features.json
   }: {
+    questLists?: boolean
     pos: Position | undefined
     quests: QuestPin[]
     log: LogQuest[]
@@ -350,6 +352,7 @@
   {/if}
   </Stops>
   </div></div>
+  {#if questLists}
   <div class="block-home"><div class="block surface" use:section={'quests'}>
   {@render handle('quests')}
   <Stops id="quests">
@@ -399,6 +402,7 @@
   {/if}
   </Stops>
   </div></div>
+  {/if}
   <p class="allout">{t('app.now.allOut')}</p>
 </div>
 
